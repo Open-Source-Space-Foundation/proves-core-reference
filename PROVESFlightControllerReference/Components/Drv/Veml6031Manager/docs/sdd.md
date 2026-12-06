@@ -80,7 +80,7 @@ sequenceDiagram
 | Name | Description |
 |---|---|
 | GAIN | Gain settings for VEML6031 sensor |
-| INTEGRATION_TIME | Integration time settings (IT) |
+| INTEGRATION_TIME | Integration time settings (IT). Default 6.25 ms: with gain 0.5 and the 1/4 photodiode the full scale is 228 klux, above direct sunlight in orbit |
 | EFFECTIVE_PHOTODIODE_SIZE | Effective photodiode size (DIV4) |
 
 ## Commands
@@ -97,7 +97,7 @@ sequenceDiagram
 | DeviceStateNil | VEML6031 device state is nil |
 | TcaUnhealthy | VEML6031 TCA device is unhealthy |
 | MuxUnhealthy | VEML6031 MUX device is unhealthy |
-| SensorSampleFetchFailed | VEML6031 sensor fetch failed |
+| SensorSampleFetchFailed | VEML6031 sensor fetch failed. Not raised on saturation (`-E2BIG`): a saturated read reports the full-scale lux value instead |
 | SensorChannelGetFailed | VEML6031 sensor channel get failed |
 | InvalidGainParam | VEML6031 invalid gain parameter |
 | InvalidIntegrationTimeParam | VEML6031 invalid integration time parameter |
@@ -115,9 +115,12 @@ sequenceDiagram
 |---|---|---|
 | VisibleLightGet Port | The component shall provide access to visible light sensor data and return in lux | Verify output matches expected values from sensor datasheet |
 | LoadSwitchStateChanged Port | The component shall manage device initialization based on load switch state | Verify device initializes when switch is ON and deinitializes when OFF |
+| Sunlight Range | The default parameters shall read direct sunlight in orbit (~130 klux) without saturating: gain 0.5, 1/4 photodiode, 6.25 ms integration, 228 klux full scale | Integration test `test_02_set_integration_time_then_read` (veml6031_test.py) sets 6.25 ms and reads without SensorAttrSetFailed or SensorSampleFetchFailed |
+| Saturated Reading | A saturated count (driver `-E2BIG`) shall be reported as the full-scale lux value, not as SensorSampleFetchFailed | Manual bench check: set GAIN_2, IT_400, SIZE_4_4 (~223 lux full scale), shine a lamp on the face, read GetVisibleLight |
 
 ## Change Log
 | Date | Description |
 |---|---|
 | 2025-12-04 | Initial VEML6031 Manager component SDD |
 | 2026-10-04 | Made I2C ports and command guarded to serialise with load switch OFF |
+| 2026-12-06 | Default integration time 6.25 ms (228 klux full scale); saturation reported as full scale |
