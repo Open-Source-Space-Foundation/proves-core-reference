@@ -80,7 +80,7 @@ sequenceDiagram
 | Name | Description |
 |---|---|
 | GAIN | Gain settings for VEML6031 sensor |
-| INTEGRATION_TIME | Integration time settings (IT) |
+| INTEGRATION_TIME | Integration time settings (IT). Default 6.25 ms: with gain 0.5 and the 1/4 photodiode the full scale is 228 klux, above direct sunlight in orbit |
 | EFFECTIVE_PHOTODIODE_SIZE | Effective photodiode size (DIV4) |
 
 ## Commands
@@ -97,7 +97,7 @@ sequenceDiagram
 | DeviceStateNil | VEML6031 device state is nil |
 | TcaUnhealthy | VEML6031 TCA device is unhealthy |
 | MuxUnhealthy | VEML6031 MUX device is unhealthy |
-| SensorSampleFetchFailed | VEML6031 sensor fetch failed |
+| SensorSampleFetchFailed | VEML6031 sensor fetch failed. Not raised on saturation (`-E2BIG`): a saturated read reports the full-scale lux value instead |
 | SensorChannelGetFailed | VEML6031 sensor channel get failed |
 | InvalidGainParam | VEML6031 invalid gain parameter |
 | InvalidIntegrationTimeParam | VEML6031 invalid integration time parameter |

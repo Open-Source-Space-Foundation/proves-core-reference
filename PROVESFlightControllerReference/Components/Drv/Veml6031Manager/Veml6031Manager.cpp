@@ -9,6 +9,8 @@
 
 #include "PROVESFlightControllerReference/Components/Drv/Veml6031Manager/Veml6031Manager.hpp"
 
+#include <errno.h>
+
 namespace Drv {
 
 // ----------------------------------------------------------------------
@@ -59,8 +61,10 @@ F32 Veml6031Manager ::visibleLightGet_handler(FwIndexType portNum, Fw::Success& 
 
     configureSensorAttributes(SENSOR_CHAN_LIGHT);  // ignore return value for now
 
+    // -E2BIG means the ALS count read 0xFFFF (saturated). The driver still converts it,
+    // so report full scale as a valid reading rather than a fault.
     int rc = sensor_sample_fetch_chan(this->m_dev, SENSOR_CHAN_LIGHT);
-    if (rc != 0) {
+    if (rc != 0 && rc != -E2BIG) {
         this->log_WARNING_LO_SensorSampleFetchFailed(rc);
         return 0;
     }
