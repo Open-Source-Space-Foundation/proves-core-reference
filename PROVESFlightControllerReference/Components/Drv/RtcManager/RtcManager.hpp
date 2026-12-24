@@ -49,7 +49,7 @@ class RtcManager final : public RtcManagerComponentBase {
     //! Configure the RTC device
     void configure(const struct device* dev);
 
-    //! Register the 1 Hz RTC update callback. It writes telemetry, so call it only after the topology is configured.
+    //! Register the 1 Hz RTC update callback. Call it only after the topology is configured.
     void armDiscipline();
 
   private:
@@ -66,6 +66,11 @@ class RtcManager final : public RtcManagerComponentBase {
     void timeGetPort_handler(FwIndexType portNum,  //!< The port number
                              Fw::Time& time        //!< Reference to Time object
                              ) override;
+
+    //! Handler implementation for run: emits what the update and alarm callbacks recorded since the last call
+    void run_handler(FwIndexType portNum,  //!< The port number
+                     U32 context           //!< The call order
+                     ) override;
 
   private:
     // ----------------------------------------------------------------------
@@ -153,17 +158,37 @@ class RtcManager final : public RtcManagerComponentBase {
     //! the non-negative result of rtc_alarm_is_pending() on success.
     int disarmAlarm();
 
+    //! What the update and alarm callbacks saw since the last run. The callbacks run on the Zephyr system workqueue
+    //! and only record here, under m_lock; run_handler emits the events and telemetry on the rate group thread.
+    struct CallbackReport {
+        bool timeNotSet = false;            //!< A read found no time since power loss (-ENODATA)
+        bool goodRead = false;              //!< A read succeeded
+        U32 readFailures = 0;               //!< Failed reads
+        I32 lastReadRc = 0;                 //!< Return code of the last failed read
+        U32 implausibleReads = 0;           //!< Reads outside years 2000 to 2099
+        std::int64_t lastImplausibleS = 0;  //!< Seconds of the last implausible read
+        U32 rejects = 0;                    //!< REJECTED samples
+        bool corrected = false;             //!< An APPLIED or STEPPED correction happened
+        std::int64_t correctionUs = 0;      //!< The last APPLIED or STEPPED correction
+        bool stepped = false;               //!< A STEPPED correction happened
+        std::int64_t steppedUs = 0;         //!< The last STEPPED correction
+        bool alarmTriggered = false;        //!< The alarm callback ran
+        U16 alarmId = 0;                    //!< Alarm id of the last alarm callback
+        I32 alarmDisarmRc = 0;              //!< Negative if the callback failed to disarm the alarm
+    };
+
   private:
     // ----------------------------------------------------------------------
     // Private member variables
     // ----------------------------------------------------------------------
 
     const struct device* m_dev;                     //!< The initialized Zephyr RTC device
-    struct k_spinlock m_lock;                       //!< Guards m_discipline
+    struct k_spinlock m_lock;                       //!< Guards m_discipline and m_report
     TimeDiscipline m_discipline;                    //!< Disciplines uptime + time offset against the RTC
     std::atomic<bool> m_RtcNotDisciplinedThrottle;  //!< Throttle for RtcNotDisciplined
-    U32 m_disciplineReadFaults;                     //!< Update callback only: failed or implausible reads
-    U32 m_disciplineRejects;                        //!< Update callback only: REJECTED samples
+    CallbackReport m_report;                        //!< Callback results not yet emitted by run_handler
+    U32 m_disciplineReadFaults;                     //!< run_handler only: failed or implausible reads
+    U32 m_disciplineRejects;                        //!< run_handler only: REJECTED samples
 
     // rtc alarm members
     U16 m_curr_mask;               //!< The mask of the alarm present on hardware

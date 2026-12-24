@@ -17,6 +17,7 @@ RtcManager ::RtcManager(const char* const compName)
       m_lock({}),
       m_discipline(),
       m_RtcNotDisciplinedThrottle(false),
+      m_report(),
       m_disciplineReadFaults(0),
       m_disciplineRejects(0) {
     // alarm time initialization
@@ -104,6 +105,53 @@ void RtcManager ::timeGetPort_handler(FwIndexType portNum, Fw::Time& time) {
     this->log_CONSOLE_RtcNotDisciplined_ThrottleClear();
 
     time.set(TimeBase::TB_SC_TIME, 0, seconds, useconds);
+}
+
+void RtcManager ::run_handler(FwIndexType portNum, U32 context) {
+    k_spinlock_key_t key = k_spin_lock(&this->m_lock);
+    const CallbackReport report = this->m_report;
+    this->m_report = CallbackReport();
+    k_spin_unlock(&this->m_lock, key);
+
+    // Clear first: a good read then a NOT_SET read in one second must leave the throttle set
+    if (report.goodRead) {
+        this->log_WARNING_LO_RtcTimeNotSet_ThrottleClear();
+    }
+    if (report.timeNotSet) {
+        this->log_WARNING_LO_RtcTimeNotSet();
+    }
+    if ((report.readFailures + report.implausibleReads) > 0) {
+        this->m_disciplineReadFaults += report.readFailures + report.implausibleReads;
+        this->tlmWrite_DisciplineReadFaults(this->m_disciplineReadFaults);
+    }
+    if (report.readFailures > 0) {
+        this->log_WARNING_LO_DisciplineReadFailed(report.lastReadRc);
+    }
+    if (report.implausibleReads > 0) {
+        this->log_WARNING_LO_DisciplineSampleImplausible(report.lastImplausibleS);
+    }
+    if (report.rejects > 0) {
+        this->m_disciplineRejects += report.rejects;
+        this->tlmWrite_DisciplineRejects(this->m_disciplineRejects);
+    }
+    if (report.corrected) {
+        this->tlmWrite_TimeCorrectionUs(report.correctionUs);
+    }
+    if (report.stepped) {
+        this->log_WARNING_LO_TimeStepped(report.steppedUs);
+    }
+    if (report.alarmTriggered) {
+        // Inform downstream components of the alarm trigger
+        this->log_ACTIVITY_HI_AlarmTriggered(report.alarmId);
+        for (FwIndexType i = 0; i < this->getNum_alarmTriggered_OutputPorts(); i++) {
+            if (this->isConnected_alarmTriggered_OutputPort(i)) {
+                this->alarmTriggered_out(i);
+            }
+        }
+        if (report.alarmDisarmRc < 0) {
+            this->log_WARNING_HI_AlarmHardwareError(0, report.alarmDisarmRc);
+        }
+    }
 }
 
 // ----------------------------------------------------------------------
@@ -351,21 +399,15 @@ void RtcManager::static_alarm_callback_t(const device* dev, uint16_t id, void* u
 }
 
 void RtcManager ::alarm_callback_t(const struct device* dev, uint16_t id) {
-    // Inform downstream components of the alarm trigger
-    this->log_ACTIVITY_HI_AlarmTriggered(id);
-    for (int i = 0; i < getNum_alarmTriggered_OutputPorts(); i++) {
-        if (!this->isConnected_alarmTriggered_OutputPort(i)) {
-            continue;
-        }
-        this->alarmTriggered_out(i);
-    }
-
-    // disarm the alarm, so it won't go off repeatedly.
-    int rc = this->disarmAlarm();
+    // Disarm at once so the alarm does not fire again; run_handler reports it on the rate group thread
+    const int rc = this->disarmAlarm();
+    k_spinlock_key_t key = k_spin_lock(&this->m_lock);
+    this->m_report.alarmTriggered = true;
+    this->m_report.alarmId = id;
     if (rc < 0) {
-        // log failure
-        this->log_WARNING_HI_AlarmHardwareError(0, rc);
+        this->m_report.alarmDisarmRc = rc;
     }
+    k_spin_unlock(&this->m_lock, key);
 }
 
 int RtcManager ::disarmAlarm() {
@@ -404,43 +446,47 @@ void RtcManager ::update_callback_t() {
     std::int64_t rtc_s = 0;
     int rc = 0;
     const RtcRead read = this->readRtcSeconds(rtc_s, rc);
-    // An RTC that lost power has no time until TIME_SET. That is not a read fault.
-    if (read == RtcRead::NOT_SET) {
-        this->log_WARNING_LO_RtcTimeNotSet();
-        return;
-    }
-    if (read != RtcRead::OK) {
-        ++this->m_disciplineReadFaults;
-        this->tlmWrite_DisciplineReadFaults(this->m_disciplineReadFaults);
-        if (read == RtcRead::FAILED) {
-            this->log_WARNING_LO_DisciplineReadFailed(rc);
-        } else {
-            this->log_WARNING_LO_DisciplineSampleImplausible(rtc_s);
-        }
-        return;
-    }
-    this->log_WARNING_LO_RtcTimeNotSet_ThrottleClear();
 
+    // Record only: this runs on the system workqueue, which has no stack for events or telemetry
     k_spinlock_key_t key = k_spin_lock(&this->m_lock);
-    const TimeDiscipline::CorrectionResult result = this->m_discipline.correct(rtc_s, uptime_us);
-    k_spin_unlock(&this->m_lock, key);
-
-    // Report after releasing the spinlock
-    switch (result.kind) {
-        case TimeDiscipline::Correction::APPLIED:
-            this->tlmWrite_TimeCorrectionUs(result.correction_us);
+    CallbackReport& report = this->m_report;
+    switch (read) {
+        // An RTC that lost power has no time until TIME_SET. That is not a read fault.
+        case RtcRead::NOT_SET:
+            report.timeNotSet = true;
             break;
-        case TimeDiscipline::Correction::STEPPED:
-            this->tlmWrite_TimeCorrectionUs(result.correction_us);
-            this->log_WARNING_LO_TimeStepped(result.correction_us);
+        case RtcRead::FAILED:
+            ++report.readFailures;
+            report.lastReadRc = rc;
             break;
-        case TimeDiscipline::Correction::REJECTED:
-            ++this->m_disciplineRejects;
-            this->tlmWrite_DisciplineRejects(this->m_disciplineRejects);
+        case RtcRead::IMPLAUSIBLE:
+            ++report.implausibleReads;
+            report.lastImplausibleS = rtc_s;
             break;
-        case TimeDiscipline::Correction::IGNORED:
+        case RtcRead::OK: {
+            report.goodRead = true;
+            const TimeDiscipline::CorrectionResult result = this->m_discipline.correct(rtc_s, uptime_us);
+            switch (result.kind) {
+                case TimeDiscipline::Correction::STEPPED:
+                    report.stepped = true;
+                    report.steppedUs = result.correction_us;
+                    report.corrected = true;
+                    report.correctionUs = result.correction_us;
+                    break;
+                case TimeDiscipline::Correction::APPLIED:
+                    report.corrected = true;
+                    report.correctionUs = result.correction_us;
+                    break;
+                case TimeDiscipline::Correction::REJECTED:
+                    ++report.rejects;
+                    break;
+                case TimeDiscipline::Correction::IGNORED:
+                    break;
+            }
             break;
+        }
     }
+    k_spin_unlock(&this->m_lock, key);
 }
 
 RtcManager::RtcRead RtcManager ::readRtcSeconds(std::int64_t& rtc_s, int& rc) {

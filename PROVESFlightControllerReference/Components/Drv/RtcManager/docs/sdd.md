@@ -10,7 +10,7 @@ The RTC Manager component supplies spacecraft time from the Real Time Clock (RTC
 > [!IMPORTANT]
 > The code executed by the RTC Manager’s `timeGetPort` must never call into the eventing system. The timeGetPort is invoked frequently across F Prime and is used by the eventing system itself, any handler code must not use event ports, commands, or telemetry — doing so can cause deadlocks. Log any errors from the `timeGetPort` handler to the console with throttling to prevent flooding and do not allow those errors to cause the handler to fail. If the time offset was never seeded, the component must fall back to returning a monotonic uptime.
 >
-> The RTC update callback runs on the system workqueue thread, not on the time port, and may emit events and telemetry; it must not emit while holding the spinlock.
+> The RTC update and alarm callbacks run on the Zephyr system workqueue thread, whose stack is 1 KiB. An event's text formatting does not fit on it (issue #690: a `TimeStepped` event overflowed it on a bench board). So the callbacks emit nothing: they record what they saw under the spinlock, and the `run` port, on the 1 Hz rate group, emits the events, telemetry and `alarmTriggered` calls.
 
 ### Typical Usage
 
@@ -117,20 +117,21 @@ This order matters. Writing the disabled alarm in step 2 can set `AF` on the RV3
 4. If no seed exists, the first correction seeds the time offset.
 5. A correction of 100 ms or less is applied. Reported time does not decrease: after a backward correction it holds at the last reported value until uptime + time offset passes it.
 6. A correction of more than 100 ms is rejected, except when the previous correction of more than 100 ms differs from it by 100 ms or less, has smaller RTC seconds, and no correction was applied and no seed occurred since. Then it is applied as a step and `TimeStepped` is emitted. A late callback gives a false backward correction and a bad RTC read (for example, year 2099) gives a false correction in either direction; neither normally repeats on the next edge. After a backward step, reported time can decrease one time.
-7. If the RTC read fails, or the RTC seconds are outside the RV3028 range (years 2000 to 2099), the time offset does not change. The callback increments `DisciplineReadFaults` and emits `DisciplineReadFailed` or `DisciplineSampleImplausible`. The boot seed and `TIME_SET` use the same range check.
-8. If the RTC lost power, it has no time until `TIME_SET`, and the driver returns `-ENODATA`. This is not a read fault. The callback skips the sample without counting it and emits `RtcTimeNotSet` once. The next good read re-arms the event.
+7. If the RTC read fails, or the RTC seconds are outside the RV3028 range (years 2000 to 2099), the time offset does not change. The next `run` increments `DisciplineReadFaults` and emits `DisciplineReadFailed` or `DisciplineSampleImplausible`. The boot seed and `TIME_SET` use the same range check.
+8. If the RTC lost power, it has no time until `TIME_SET`, and the driver returns `-ENODATA`. This is not a read fault. The callback skips the sample without counting it, and the next `run` emits `RtcTimeNotSet` once. The next good read re-arms the event.
 9. `TIME_SET` seeds the time offset. The RV3028 resets its sub-second divider when the seconds are written, so this seed has no sub-second error.
 10. The boot seed has an error in [0, 1) s because the sub-second position at boot is not known. An error of 100 ms or less is removed by the first correction; a larger error is stepped forward at the second edge.
 
 #### Structure
 - `TimeDiscipline` holds the time offset, the last reported time, the last RTC seconds, and the pending step candidate. It is plain C++ with no Zephyr or F Prime includes, so the unit tests use it directly.
-- `RtcManager` protects `TimeDiscipline` with a `k_spinlock`. The `timeGetPort` holds it only for `read()`, the update callback only for `correct()`. The callback emits telemetry and events after it releases the lock. A spinlock is used because the `timeGetPort` must never block and the locked section is a few integer operations.
+- `RtcManager` protects `TimeDiscipline` with a `k_spinlock`. The `timeGetPort` holds it only for `read()`, the update callback only for `correct()`. The callbacks also record their results under it; `run` takes and clears them under it and emits after it releases the lock. A spinlock is used because the `timeGetPort` must never block and the locked section is a few integer operations.
 
 #### Limits
 - Reported time is late by the callback delay after the RTC second edge: approximately 3 ms, jitter ±0.35 ms (bench). The first correction after `TIME_SET` is therefore approximately −3 ms.
 - Processor uptime runs approximately 500 ppm slow against the RV3028 on the V5e (issue #522), absorbed by a forward correction of approximately 0.5 ms each second. The driver calls the alarm callback before the update callback for the same edge, so an alarm event can be stamped up to approximately 1 ms before its second.
 - The v5c, v5d, and v5e boards enable `CONFIG_RTC_UPDATE`. On other boards, or if `rtc_update_set_callback()` fails, the component logs this to the console and runs on the seed alone.
 - If the update callback is delayed by more than 100 ms on two edges in a row (for example, a busy system workqueue), the component applies a false backward step, and a forward step when the delay ends.
+- Events and telemetry from the callbacks are emitted up to 1 s after the RTC edge, by the next `run`. Within one second, only the last failed read's code, the last implausible value and the last correction are reported; the counters count every sample.
 - On orbit, setting `TIMEBASE` to `TB_PROC_TIME` bypasses the RTC and the time offset.
 
 ## Requirements
@@ -166,13 +167,15 @@ This order matters. Writing the disabled alarm in step 2 can set `AF` on the RV3
 | RtcManager-028 | One late update callback does not step reported time | Unit tests |
 | RtcManager-029 | One bad RTC read does not step reported time. RTC seconds outside years 2000 to 2099 are not used | Unit tests |
 | RtcManager-030 | A failed or implausible update callback read increments `DisciplineReadFaults` and emits a throttled warning. A rejected sample increments `DisciplineRejects` | Code review |
+| RtcManager-031 | The update and alarm callbacks emit no events or telemetry and call no output port; `run` does | Code review and integration test (`rtc_test`) |
 
 
 ## Port Descriptions
 | Name | Description |
 |---|---|
 | timeGetPort | Time port for FPrime topology connection to get spacecraft time (uptime + time offset) |
-| alarmTriggered | Output port to keep track of when an alarm triggers |
+| alarmTriggered | Output port to keep track of when an alarm triggers. Called from `run`, up to 1 s after the alarm |
+| run | 1 Hz input port. Emits the events and telemetry that the update and alarm callbacks recorded |
 
 ## Commands
 | Name | Description |
