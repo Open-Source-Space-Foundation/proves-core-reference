@@ -34,6 +34,11 @@ jobs:
           # Pin to the labeled head SHA, not the merge ref, so both jobs run
           # exactly the commit the maintainer labeled. Empty off-PR events.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          clean: false
+
+      - name: Clean the workspace, keeping the Zephyr modules
+        run: |
+          tools/ci/clean-workspace.sh
 
       - name: Build Firmware
         uses: ./.github/actions/build-firmware
