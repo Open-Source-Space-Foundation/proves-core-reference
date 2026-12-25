@@ -75,6 +75,8 @@ make zephyr-sdk        # Install SDK
 make build
 ```
 
+`make build` resets every submodule. If you have changed or bumped one, read "Submodule edits" under "F Prime skills" first.
+
 **When to run generate explicitly**:
 
 - After modifying `.fpp` files (F Prime component definitions)
@@ -122,8 +124,8 @@ The native build lives in `native/` (own `settings.ini`; fprime-zephyr's module 
 To add a UT to a portable component (exemplar: `Components/Watchdog/test/ut/`):
 
 1. Add a `register_fprime_ut` block to the component CMakeLists (copy Watchdog's), listing `test/ut/<Name>TestMain.cpp` + `test/ut/<Name>Tester.cpp` with `UT_AUTO_HELPERS`.
-2. `touch` those files as empty stubs (CMake configure needs them to exist), then from the component dir run `fprime-util impl --ut --build-cache <repo>/native/build-fprime-automatic-native-ut` and rename the emitted `*.template.*` files into place.
-3. Build/run: `make test-fprime-ut` (builds all UTs via `fprime-util build --ut --all` from `native/`, then runs `ctest` scoped to `PROVESFlightControllerReference_` — fprime-extras UTs are excluded; upstream's DropDetector test is seed-flaky). Single component: `ctest --test-dir native/build-fprime-automatic-native-ut -R <Name>`. Running fprime-util from the component dir works only with an explicit `--build-cache <abs path to native/build-fprime-automatic-native-ut>` (as in step 2 — the flag bypasses cache discovery); without it (e.g. plain `fprime-util check`/`build`), settings discovery finds the Zephyr-only root settings.ini and fails.
+2. `touch` those files as empty stubs (CMake configure needs them to exist), then from `native/` run `fprime-util impl --ut -p <abs component dir> --output-dir <abs component dir>` and rename the `*.template.*` files it writes to `test/ut/` into place. Keep both paths absolute: a relative `--output-dir` can delete existing tester files.
+3. Build/run: `make test-fprime-ut` (builds all UTs via `fprime-util build --ut --all` from `native/`, then runs `ctest` scoped to `PROVESFlightControllerReference_` — fprime-extras UTs are excluded; upstream's DropDetector test is seed-flaky). Single component: `ctest --test-dir native/build-fprime-automatic-native-ut -R <Name>`. Run fprime-util from `native/` with `-p <abs component dir>` (as in step 2); from the component dir it finds the Zephyr-only root settings.ini and fails, even with `--build-cache`.
 4. Known autocoder quirk: for argument-less `Fw.Signal` from-ports only `ASSERT_from_<port>_SIZE(n)` compiles; the indexed `ASSERT_from_<port>(i)` macro references history types that are never generated.
 
 
@@ -675,14 +677,19 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root (created lazily).
 
 ### F Prime skills
 
-`.claude/skills/fprime-*`, `.claude/skills/jpl-design-principles` and `.github/agents/_shared/test-process-contract.md` are vendored from `nasa/fprime`. Do not edit them: `make sync-fprime-skills` overwrites them. To update, bump `FPRIME_SKILLS_REF` in the `Makefile` and run the sync. Name this project's own skills without the `fprime-` prefix.
+`.claude/skills/fprime-*` and `.claude/skills/jpl-design-principles` are vendored from `nasa/fprime`. Do not edit them: `make sync-fprime-skills` overwrites them. To update, bump `FPRIME_SKILLS_REF` in the `Makefile` and run the sync. Name this project's own skills without the `fprime-` prefix.
 
-These notes take precedence over the skills. They assume the skills are read inside `nasa/fprime`, so in this repository:
+The skills assume they are read inside `nasa/fprime`. In this repository, these notes take precedence over them:
 
 - **Paths**: root-relative F Prime paths (`docs/user-manual/`, `docs/how-to/`, `cmake/`, `TestDeploymentsProject/`, `Svc/`, `Fw/`, `GOVERNANCE.md`) are under `lib/fprime/`. This project's components are in `PROVESFlightControllerReference/Components/`.
-- **Unit tests**: run `make test-fprime-ut`. `fprime-util` from the repository root selects the Zephyr build, not the native one.
+- **Unit tests**: run `make test-fprime-ut`. `fprime-util` from the repository root selects the Zephyr build, not the native one. To scaffold a test, follow "To add a UT to a portable component" above.
+- **Submodule edits**: `make submodules` and every target that depends on it (including `make build`, `make generate` and `make test-fprime-ut`) discard uncommitted and untracked files in every submodule, then check out the commit staged in this repository. Before running one, run `git submodule status` and `git submodule foreach --recursive git status --short`. Ask before continuing if a status line starts with `+` (the submodule is on a different commit), or if any changed file is listed other than the Zephyr `veml6031.c` patch, which the Makefile applies itself. When bumping a submodule, `git add` its path before building, or the build reverts the bump.
+- **Integration tests**: write them as `PROVESFlightControllerReference/test/int/<name>_test.py` and run `make test-integration TEST=<name>_test.py`. That target does not look in `<Component>/test/int/`, where the skill puts them. Send commands with `proves_send_and_assert_command` from `common.py`, which uses longer timeouts and retries to suit this hardware; `watchdog_test.py` is an example. For commands that reboot the board, use plain `send_command` as `reset_manager_test.py` does, so a retry cannot reset it twice.
+- **Topology**: follow the existing initialization order and `import CdhCore.Subtopology` style in `ReferenceDeployment/Top/`, even where `fprime-topology-development` differs. Do not change either without approval.
+- **New components**: `fprime-util new --component` prompts for input. If it cannot run interactively, follow "When adding new components" above.
+- **Component diagrams**: skip the `fpp-diagram-render` step in `fprime-component-design-fpp`. Ask before cloning or installing any external tool a skill names.
 - **Approvals**: ask the requesting engineer. F Prime's maintainers and CCB only govern changes to F Prime itself.
-- **Skills not imported**: some skills mention agents or skills that are absent here (reviewer agents, `fprime-checklist-*`, `fprime-system-test-*`, `phase-review-loop.md`). Skip those steps, and do not fetch them from `nasa/fprime`. Stop for human review after the requirements, the design and the test plan instead.
+- **Skills not imported**: some skills mention agents or skills that are absent here (reviewer agents, `fprime-checklist-*`, `fprime-system-test-*`, `maintainer-lookup`, `pr-diff-scoping`, `triage-classifier`, anything in `.github/agents/_shared/`). Skip those steps, and do not fetch them from `nasa/fprime`. Where a skill names `fprime-development`, use `fprime-component-development`. Stop for human review after the requirements, the design and the test plan instead.
 - **GDS log times**: check the time base before treating seconds as epoch time. `RtcManager` reports time since boot when the RTC is not seeded or `TIMEBASE` is `TB_PROC_TIME`.
 
 Known errors in the skills. Delete each note once a sync brings in the upstream fix:
@@ -691,4 +698,5 @@ Known errors in the skills. Delete each note once a sync brings in the upstream 
 - `fprime-cpp-design`: `format()` returns `Fw::FormatStatus`, not `bool`. Compare it with `Fw::FormatStatus::SUCCESS`.
 - `fprime-component-design-fpp`: do not write `import Svc.Sched` or `import Svc.Ping`. `import` takes a port interface; name a port by its qualified type, as in `sync input port run: Svc.Sched`.
 - `fprime-component-implementation`: `fprime-util impl` writes `<Component>.template.cpp` and `<Component>.template.hpp`, not `<Component>-template.*`.
+- `fprime-component-development`, `fprime-component-unit-test`: the TDD guide they link to is at `lib/fprime/docs/how-to/test/test-driven-development.md`.
 - `fprime-component-requirements`: the External References table is required, although the skill's "Output Artifact" section leaves it out.

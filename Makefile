@@ -87,11 +87,12 @@ FPRIME_SKILLS := \
 	fprime-unit-testing \
 	jpl-design-principles
 # A sync replaces each of these paths wholesale and touches nothing else.
-FPRIME_SKILLS_PATHS := $(addprefix .claude/skills/,$(FPRIME_SKILLS)) .github/agents/_shared/test-process-contract.md
+FPRIME_SKILLS_PATHS := $(addprefix .claude/skills/,$(FPRIME_SKILLS))
 
 .PHONY: sync-fprime-skills
 sync-fprime-skills: ## Sync the vendored F Prime skills from nasa/fprime (set FPRIME_SKILLS_REF to try another commit)
 	@set -eu; \
+	if [ -z "$(strip $(FPRIME_SKILLS_REF))" ]; then echo "ERROR: FPRIME_SKILLS_REF is empty"; exit 1; fi; \
 	tmp=$$(mktemp -d); \
 	trap 'rm -rf "$$tmp"' EXIT; \
 	echo "Fetching F Prime skills at $(FPRIME_SKILLS_REF) ..."; \
