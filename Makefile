@@ -210,8 +210,23 @@ flash-proves: ## Flash the flight controller (UF2 copy if DEST= is set, else Ope
 	fi
 
 .PHONY: flash-nicla
-flash-nicla: fprime-venv ## USB DFU the Nicla (install dfu-util; double-tap RST first). Override RUNNER for SWD.
+flash-nicla: fprime-venv ## USB DFU the Nicla. Send bootloaderTrigger.TRIGGER_BOOTLOADER from GDS, or double-tap RST, then run this.
 	@test -f "$(NICLA_ARTIFACT_DIR)/zephyr.hex" || { echo "No Nicla image at $(NICLA_ARTIFACT_DIR). Run make build-nicla first."; exit 1; }
+	@if [ "$(RUNNER)" = "dfu-util" ] || [ -z "$(RUNNER)" ]; then \
+		if ! dfu-util -l 2>/dev/null | grep -q "Found DFU"; then \
+			echo "No DFU device found. Waiting up to 30s..."; \
+			echo "  → Send bootloaderTrigger.TRIGGER_BOOTLOADER from GDS, or double-tap RST."; \
+			for i in $$(seq 1 30); do \
+				sleep 1; \
+				if dfu-util -l 2>/dev/null | grep -q "Found DFU"; then \
+					echo "DFU device detected."; break; \
+				fi; \
+				if [ "$$i" -eq 30 ]; then \
+					echo "Timeout: no DFU device after 30s. Aborting."; exit 1; \
+				fi; \
+			done; \
+		fi; \
+	fi
 	@$(WEST) flash -d "$(NICLA_BUILD_DIR)" --hex-file "$(NICLA_ARTIFACT_DIR)/zephyr.hex" -r $(if $(RUNNER),$(RUNNER),dfu-util)
 
 .PHONY: flash
@@ -477,6 +492,7 @@ yamcs-adapter-tcp: fprime-venv ## Start TCP adapter for bent-pipe (GS_HOST=, GS_
 
 GDS_COMMAND ?= $(UV_RUN) fprime-gds
 
+NICLA_DICT ?= $(NICLA_ARTIFACT_DIR)/zephyr/fprime-zephyr-deployment/dict/NiclaDeploymentTopologyDictionary.json
 ARTIFACT_DIR ?= $(PROVES_ARTIFACT_DIR)
 
 .PHONY: sequence
@@ -496,6 +512,13 @@ gds: ## Run FPrime GDS
 		$(GDS_COMMAND) --uart-device $(UART_DEVICE); \
 	fi
 	$(GDS_COMMAND)
+
+.PHONY: gds-nicla
+gds-nicla: fprime-venv ## Connect GDS to the Nicla Vision (UART_DEVICE=/dev/cu.usbmodemXXXX required on macOS)
+	@test -n "$(UART_DEVICE)" || { echo "Error: UART_DEVICE not set. Usage: make gds-nicla UART_DEVICE=/dev/cu.usbmodemXXXX"; exit 1; }
+	@test -f "$(NICLA_DICT)" || { echo "No dictionary at $(NICLA_DICT). Run make build-nicla first."; exit 1; }
+	@echo "Starting GDS for Nicla Vision on $(UART_DEVICE)..."
+	@$(GDS_COMMAND) --communication-selection uart --uart-device $(UART_DEVICE) --dictionary $(NICLA_DICT)
 
 .PHONY: delete-shadow-gds
 delete-shadow-gds:

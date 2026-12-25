@@ -36,6 +36,7 @@ module NiclaDeployment {
     instance gpioWatchdog
     instance watchdog
     instance nullPrmDb
+    instance bootloaderTrigger
 
   # ----------------------------------------------------------------------
   # Pattern graph specifiers

@@ -114,4 +114,8 @@ module NiclaDeployment {
   # is unwired. This stub returns INVALID so the packetizer uses defaults.
   instance nullPrmDb: Components.NullPrmDb base id 0xF00D3000
 
+  # Resets board into USB DFU mode via Arduino STM32H747 bootloader magic word.
+  # DO NOT USE IN FLIGHT BUILDS.
+  instance bootloaderTrigger: Components.BootloaderTrigger base id 0xF00D4000
+
 }
