@@ -65,22 +65,46 @@ zephyr-setup: fprime-venv ## Set up Zephyr environment
 
 ##@ Development
 
+# F Prime skills vendored from nasa/fprime, pinned so a sync is reproducible. Bump the SHA to update.
+# Try another commit or branch with: make sync-fprime-skills FPRIME_SKILLS_REF=devel
+FPRIME_SKILLS_REPO ?= https://github.com/nasa/fprime.git
+FPRIME_SKILLS_REF ?= ea3fc9362f008c31cad5bc398034f5c789ef207c
+FPRIME_SKILLS := \
+	fprime-cmake-build-system \
+	fprime-component-design-fpp \
+	fprime-component-development \
+	fprime-component-implementation \
+	fprime-component-integration-test \
+	fprime-component-requirements \
+	fprime-component-unit-test \
+	fprime-cpp-design \
+	fprime-fpp-navigation \
+	fprime-gds-log-parsing \
+	fprime-ground-input-tracing \
+	fprime-hardware-input-tracing \
+	fprime-maintenance \
+	fprime-topology-development \
+	fprime-unit-testing \
+	jpl-design-principles
+# A sync replaces each of these paths wholesale and touches nothing else.
+FPRIME_SKILLS_PATHS := $(addprefix .claude/skills/,$(FPRIME_SKILLS)) .github/agents/_shared/test-process-contract.md
+
 .PHONY: sync-fprime-skills
-sync-fprime-skills: ## Sync F Prime Claude agents and skills from nasa/fprime devel into .claude/
-	@TMPDIR=$$(mktemp -d); \
-	echo "Fetching nasa/fprime .claude/ from devel ..."; \
-	git clone --quiet --depth 1 --filter=blob:none --sparse \
-		https://github.com/nasa/fprime.git "$$TMPDIR/fprime-tmp" 2>&1 | tail -1 || true; \
-	git -C "$$TMPDIR/fprime-tmp" sparse-checkout set .claude 2>&1 | tail -1 || true; \
-	if [ ! -d "$$TMPDIR/fprime-tmp/.claude" ]; then \
-		echo "ERROR: could not fetch .claude from nasa/fprime — check network access"; \
-		rm -rf "$$TMPDIR"; exit 1; \
-	fi; \
-	mkdir -p .claude/agents .claude/skills; \
-	cp -r "$$TMPDIR/fprime-tmp/.claude/agents/." .claude/agents/; \
-	cp -r "$$TMPDIR/fprime-tmp/.claude/skills/." .claude/skills/; \
-	rm -rf "$$TMPDIR"; \
-	echo "Done — commit the changes in .claude/ to keep them versioned."
+sync-fprime-skills: ## Sync the vendored F Prime skills from nasa/fprime (set FPRIME_SKILLS_REF to try another commit)
+	@set -eu; \
+	tmp=$$(mktemp -d); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	echo "Fetching F Prime skills at $(FPRIME_SKILLS_REF) ..."; \
+	git init --quiet "$$tmp"; \
+	git -C "$$tmp" remote add origin "$(FPRIME_SKILLS_REPO)"; \
+	git -C "$$tmp" fetch --quiet --depth 1 --filter=blob:none origin "$(FPRIME_SKILLS_REF)"; \
+	git -C "$$tmp" checkout --quiet FETCH_HEAD -- $(FPRIME_SKILLS_PATHS); \
+	for path in $(FPRIME_SKILLS_PATHS); do \
+		rm -rf "$$path"; \
+		mkdir -p "$$(dirname "$$path")"; \
+		cp -R "$$tmp/$$path" "$$path"; \
+	done; \
+	echo "Done. Review and commit the changes to keep them versioned."
 
 .PHONY: pre-commit-install
 pre-commit-install: uv ## Install pre-commit hooks

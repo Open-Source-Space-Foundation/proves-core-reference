@@ -1,4 +1,6 @@
-exclude: ^\.claude/(agents|skills)/
+# Vendored from nasa/fprime by `make sync-fprime-skills`; kept byte-identical to upstream.
+# Do not name this project's own skills fprime-*, or they will skip linting too.
+exclude: ^(\.claude/skills/(fprime-[^/]+|jpl-design-principles)/|\.github/agents/_shared/test-process-contract\.md$)
 
 repos:
 - repo: https://github.com/pre-commit/pre-commit-hooks

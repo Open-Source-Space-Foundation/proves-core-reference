@@ -317,6 +317,7 @@ make gds-integration   # Start GDS without GUI (for CI)
 make framer-plugin     # Build and install the CCSDS framing plugin
 make sequence SEQ=<name> # Compile a sequence file from sequences/ directory
 make sync-sequence-number # Synchronize GDS/flight sequence number
+make sync-fprime-skills # Sync the vendored F Prime skills at the pinned nasa/fprime commit
 make test-unit         # Run unit tests (CMake/CTest based)
 make test-fprime-ut    # Build + run F Prime component UTs (native host build; needs host mbedTLS)
 make generate-fprime-ut # (Re)generate the native F Prime UT build cache in native/ (force)
@@ -671,3 +672,23 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root (created lazily). See `docs/agents/domain.md`.
+
+### F Prime skills
+
+`.claude/skills/fprime-*`, `.claude/skills/jpl-design-principles` and `.github/agents/_shared/test-process-contract.md` are vendored from `nasa/fprime`. Do not edit them: `make sync-fprime-skills` overwrites them. To update, bump `FPRIME_SKILLS_REF` in the `Makefile` and run the sync. Name this project's own skills without the `fprime-` prefix.
+
+These notes take precedence over the skills. They assume the skills are read inside `nasa/fprime`, so in this repository:
+
+- **Paths**: root-relative F Prime paths (`docs/user-manual/`, `docs/how-to/`, `cmake/`, `TestDeploymentsProject/`, `Svc/`, `Fw/`, `GOVERNANCE.md`) are under `lib/fprime/`. This project's components are in `PROVESFlightControllerReference/Components/`.
+- **Unit tests**: run `make test-fprime-ut`. `fprime-util` from the repository root selects the Zephyr build, not the native one.
+- **Approvals**: ask the requesting engineer. F Prime's maintainers and CCB only govern changes to F Prime itself.
+- **Skills not imported**: some skills mention agents or skills that are absent here (reviewer agents, `fprime-checklist-*`, `fprime-system-test-*`, `phase-review-loop.md`). Skip those steps, and do not fetch them from `nasa/fprime`. Stop for human review after the requirements, the design and the test plan instead.
+- **GDS log times**: check the time base before treating seconds as epoch time. `RtcManager` reports time since boot when the RTC is not seeded or `TIMEBASE` is `TB_PROC_TIME`.
+
+Known errors in the skills. Delete each note once a sync brings in the upstream fix:
+
+- `fprime-cpp-design`: `Fw::StringUtils::string_copy()` returns the destination `char*`, not a byte count, and does not report truncation. Check the source length before copying.
+- `fprime-cpp-design`: `format()` returns `Fw::FormatStatus`, not `bool`. Compare it with `Fw::FormatStatus::SUCCESS`.
+- `fprime-component-design-fpp`: do not write `import Svc.Sched` or `import Svc.Ping`. `import` takes a port interface; name a port by its qualified type, as in `sync input port run: Svc.Sched`.
+- `fprime-component-implementation`: `fprime-util impl` writes `<Component>.template.cpp` and `<Component>.template.hpp`, not `<Component>-template.*`.
+- `fprime-component-requirements`: the External References table is required, although the skill's "Output Artifact" section leaves it out.
