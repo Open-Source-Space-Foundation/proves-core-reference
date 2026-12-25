@@ -56,6 +56,23 @@ zephyr-setup: fprime-venv ## Set up Zephyr environment
 
 ##@ Development
 
+.PHONY: sync-fprime-skills
+sync-fprime-skills: ## Sync F Prime Claude agents and skills from nasa/fprime devel into .claude/
+	@TMPDIR=$$(mktemp -d); \
+	echo "Fetching nasa/fprime .claude/ from devel ..."; \
+	git clone --quiet --depth 1 --filter=blob:none --sparse \
+		https://github.com/nasa/fprime.git "$$TMPDIR/fprime-tmp" 2>&1 | tail -1 || true; \
+	git -C "$$TMPDIR/fprime-tmp" sparse-checkout set .claude 2>&1 | tail -1 || true; \
+	if [ ! -d "$$TMPDIR/fprime-tmp/.claude" ]; then \
+		echo "ERROR: could not fetch .claude from nasa/fprime — check network access"; \
+		rm -rf "$$TMPDIR"; exit 1; \
+	fi; \
+	mkdir -p .claude/agents .claude/skills; \
+	cp -r "$$TMPDIR/fprime-tmp/.claude/agents/." .claude/agents/; \
+	cp -r "$$TMPDIR/fprime-tmp/.claude/skills/." .claude/skills/; \
+	rm -rf "$$TMPDIR"; \
+	echo "Done — commit the changes in .claude/ to keep them versioned."
+
 .PHONY: pre-commit-install
 pre-commit-install: uv ## Install pre-commit hooks
 	@$(UVX) pre-commit install > /dev/null
