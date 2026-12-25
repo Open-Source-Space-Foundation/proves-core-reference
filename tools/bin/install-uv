@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Install uv VERSION into DEST from a per-user copy kept outside the checkout.
+# Self-hosted CI runners wipe bin/ with every checkout, so without this copy
+# each job downloaded uv again, and a cut-off download failed the job.
+# A copy is kept only after `uv --version` reports VERSION, so a broken
+# download is never reused.
+#
+# Usage: tools/bin/install-uv VERSION DEST
+set -euo pipefail
+
+version=$1
+dest=$2
+cache_root=${UV_BIN_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/proves-core/uv}
+cache=$cache_root/$version
+
+# True when DIR holds a uv and uvx that run and report VERSION.
+installed() {
+    local name reported
+    [ -x "$1/uv" ] && [ -x "$1/uvx" ] || return 1
+    read -r name reported _ < <("$1/uv" --version 2>/dev/null) || return 1
+    [ "$name" = uv ] && [ "$reported" = "$version" ]
+}
+
+# The bench network resets connections in bursts, so the waits grow to about
+# two and a half minutes in all.
+download() {
+    local tmp=$1 attempt wait=10
+    for attempt in 1 2 3 4 5; do
+        rm -rf "${tmp:?}/bin"
+        # Save the installer before running it: piped into sh, a cut-off
+        # download runs half a script.
+        if curl -fsSL --retry 3 -o "$tmp/install.sh" \
+            "https://astral.sh/uv/$version/install.sh" &&
+            UV_UNMANAGED_INSTALL="$tmp/bin" sh "$tmp/install.sh" >/dev/null &&
+            installed "$tmp/bin"; then
+            return 0
+        fi
+        echo "uv $version download failed (attempt $attempt of 5)" >&2
+        [ "$attempt" -lt 5 ] && sleep "$wait"
+        wait=$((wait * 2))
+    done
+    return 1
+}
+
+installed "$dest" && exit 0
+
+src=$cache
+if ! installed "$cache"; then
+    mkdir -p "$cache_root"
+    tmp=$(mktemp -d "$cache_root/.download.XXXXXX")
+    trap 'rm -rf "$tmp"' EXIT
+    download "$tmp"
+    src=$tmp/bin
+fi
+
+rm -rf "$dest"
+mkdir -p "$dest"
+cp -R "$src/." "$dest/"
+installed "$dest"
+
+# Publish the download for later runs. Other runs may be reading the cache or
+# publishing their own copy: mkdir picks one publisher, a working copy is
+# never touched, and a failure here never fails the job.
+if [ "$src" != "$cache" ] && mkdir "$cache.lock" 2>/dev/null; then
+    if ! installed "$cache"; then
+        { [ ! -e "$cache" ] || mv "$cache" "$tmp/old"; } 2>/dev/null &&
+            mv "$tmp/bin" "$cache" 2>/dev/null || true
+    fi
+    rmdir "$cache.lock"
+fi
