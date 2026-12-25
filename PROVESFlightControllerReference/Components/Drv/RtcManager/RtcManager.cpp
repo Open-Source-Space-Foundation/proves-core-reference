@@ -113,11 +113,14 @@ void RtcManager ::run_handler(FwIndexType portNum, U32 context) {
     this->m_report = CallbackReport();
     k_spin_unlock(&this->m_lock, key);
 
-    // Clear first: a good read then a NOT_SET read in one second must leave the throttle set
+    // The later of a good read and a NOT_SET read decides the throttle, so emit that one last
+    if (report.timeNotSet && report.goodReadLast) {
+        this->log_WARNING_LO_RtcTimeNotSet();
+    }
     if (report.goodRead) {
         this->log_WARNING_LO_RtcTimeNotSet_ThrottleClear();
     }
-    if (report.timeNotSet) {
+    if (report.timeNotSet && !report.goodReadLast) {
         this->log_WARNING_LO_RtcTimeNotSet();
     }
     if ((report.readFailures + report.implausibleReads) > 0) {
@@ -454,6 +457,7 @@ void RtcManager ::update_callback_t() {
         // An RTC that lost power has no time until TIME_SET. That is not a read fault.
         case RtcRead::NOT_SET:
             report.timeNotSet = true;
+            report.goodReadLast = false;
             break;
         case RtcRead::FAILED:
             ++report.readFailures;
@@ -465,6 +469,7 @@ void RtcManager ::update_callback_t() {
             break;
         case RtcRead::OK: {
             report.goodRead = true;
+            report.goodReadLast = true;
             const TimeDiscipline::CorrectionResult result = this->m_discipline.correct(rtc_s, uptime_us);
             switch (result.kind) {
                 case TimeDiscipline::Correction::STEPPED:

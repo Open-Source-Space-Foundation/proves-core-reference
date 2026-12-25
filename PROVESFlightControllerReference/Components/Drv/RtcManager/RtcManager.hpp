@@ -163,6 +163,7 @@ class RtcManager final : public RtcManagerComponentBase {
     struct CallbackReport {
         bool timeNotSet = false;            //!< A read found no time since power loss (-ENODATA)
         bool goodRead = false;              //!< A read succeeded
+        bool goodReadLast = false;          //!< The later of a good read and a NOT_SET read was the good one
         U32 readFailures = 0;               //!< Failed reads
         I32 lastReadRc = 0;                 //!< Return code of the last failed read
         U32 implausibleReads = 0;           //!< Reads outside years 2000 to 2099
