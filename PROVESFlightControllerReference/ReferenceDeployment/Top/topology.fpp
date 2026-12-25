@@ -307,6 +307,7 @@ module ReferenceDeployment {
       #rateGroup1Hz.RateGroupMemberOut[21] -> ComCcsdsSband.tcSecurityDeframer.run
       rateGroup1Hz.RateGroupMemberOut[22] -> Update.deltaPatcher.run
       rateGroup1Hz.RateGroupMemberOut[23] -> lora.run
+      rateGroup1Hz.RateGroupMemberOut[24] -> rtcManager.run
 
     }
 

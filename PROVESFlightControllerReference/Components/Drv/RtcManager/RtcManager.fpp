@@ -180,6 +180,10 @@ module Drv {
         @ Port to indicate an alarm was triggered
         output port alarmTriggered: [1] Drv.AlarmTriggered
 
+        @ 1 Hz port: emits the events and telemetry of the RTC update and alarm callbacks. The callbacks run on the
+        @ 1 KiB Zephyr system workqueue, whose stack cannot hold an event's text formatting
+        sync input port run: Svc.Sched
+
         ###############################################################################
         # Standard AC Ports: Required for Channels, Events, Commands, and Parameters  #
         ###############################################################################
