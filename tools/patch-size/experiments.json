@@ -1,0 +1,519 @@
+[
+    {
+        "name": "rebuild",
+        "cls": "control",
+        "mutations": [],
+        "base": "base"
+    },
+    {
+        "name": "code64_p03",
+        "cls": "code-grow-position",
+        "mutations": [
+            {
+                "inject": "ring_buf_put",
+                "code": "__asm__ volatile(\".rept 32\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 3,
+        "bytes": 64
+    },
+    {
+        "name": "code64_p10",
+        "cls": "code-grow-position",
+        "mutations": [
+            {
+                "inject": "disk_read",
+                "code": "__asm__ volatile(\".rept 32\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 10,
+        "bytes": 64
+    },
+    {
+        "name": "code64_p25",
+        "cls": "code-grow-position",
+        "mutations": [
+            {
+                "inject": "Svc::ProvesRouter::handleCommandPacket",
+                "code": "__asm__ volatile(\".rept 32\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 25,
+        "bytes": 64
+    },
+    {
+        "name": "code64_p40",
+        "cls": "code-grow-position",
+        "mutations": [
+            {
+                "inject": "Components::ModeManager::GET_CURRENT_MODE_cmdHandler",
+                "code": "__asm__ volatile(\".rept 32\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 40,
+        "bytes": 64
+    },
+    {
+        "name": "code64_p50",
+        "cls": "code-grow-position",
+        "mutations": [
+            {
+                "inject": "Utilities::BufferCollector::singleIn_handler",
+                "code": "__asm__ volatile(\".rept 32\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 50,
+        "bytes": 64
+    },
+    {
+        "name": "code64_p60",
+        "cls": "code-grow-position",
+        "mutations": [
+            {
+                "inject": "Svc::AssertFatalAdapterComponentImpl::reportAssert",
+                "code": "__asm__ volatile(\".rept 32\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 60,
+        "bytes": 64
+    },
+    {
+        "name": "code64_p75",
+        "cls": "code-grow-position",
+        "mutations": [
+            {
+                "inject": "Fw::DpContainer::setBuffer",
+                "code": "__asm__ volatile(\".rept 32\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 75,
+        "bytes": 64
+    },
+    {
+        "name": "code64_p90",
+        "cls": "code-grow-position",
+        "mutations": [
+            {
+                "inject": "boot_write_trailer",
+                "code": "__asm__ volatile(\".rept 32\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 90,
+        "bytes": 64
+    },
+    {
+        "name": "code64_p97",
+        "cls": "code-grow-position",
+        "mutations": [
+            {
+                "inject": "Svc::FileDownlink::sendDataPacket",
+                "code": "__asm__ volatile(\".rept 32\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 97,
+        "bytes": 64
+    },
+    {
+        "name": "code2_p50",
+        "cls": "code-grow-size",
+        "mutations": [
+            {
+                "inject": "Utilities::BufferCollector::singleIn_handler",
+                "code": "__asm__ volatile(\".rept 1\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 50,
+        "bytes": 2
+    },
+    {
+        "name": "code4_p50",
+        "cls": "code-grow-size",
+        "mutations": [
+            {
+                "inject": "Utilities::BufferCollector::singleIn_handler",
+                "code": "__asm__ volatile(\".rept 2\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 50,
+        "bytes": 4
+    },
+    {
+        "name": "code8_p50",
+        "cls": "code-grow-size",
+        "mutations": [
+            {
+                "inject": "Utilities::BufferCollector::singleIn_handler",
+                "code": "__asm__ volatile(\".rept 4\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 50,
+        "bytes": 8
+    },
+    {
+        "name": "code16_p50",
+        "cls": "code-grow-size",
+        "mutations": [
+            {
+                "inject": "Utilities::BufferCollector::singleIn_handler",
+                "code": "__asm__ volatile(\".rept 8\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 50,
+        "bytes": 16
+    },
+    {
+        "name": "code32_p50",
+        "cls": "code-grow-size",
+        "mutations": [
+            {
+                "inject": "Utilities::BufferCollector::singleIn_handler",
+                "code": "__asm__ volatile(\".rept 16\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 50,
+        "bytes": 32
+    },
+    {
+        "name": "code256_p50",
+        "cls": "code-grow-size",
+        "mutations": [
+            {
+                "inject": "Utilities::BufferCollector::singleIn_handler",
+                "code": "__asm__ volatile(\".rept 128\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 50,
+        "bytes": 256
+    },
+    {
+        "name": "code1024_p50",
+        "cls": "code-grow-size",
+        "mutations": [
+            {
+                "inject": "Utilities::BufferCollector::singleIn_handler",
+                "code": "__asm__ volatile(\".rept 512\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 50,
+        "bytes": 1024
+    },
+    {
+        "name": "code4096_p50",
+        "cls": "code-grow-size",
+        "mutations": [
+            {
+                "inject": "Utilities::BufferCollector::singleIn_handler",
+                "code": "__asm__ volatile(\".rept 2048\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 50,
+        "bytes": 4096
+    },
+    {
+        "name": "code8_p97",
+        "cls": "code-grow-size",
+        "mutations": [
+            {
+                "inject": "Svc::FileDownlink::sendDataPacket",
+                "code": "__asm__ volatile(\".rept 4\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 97,
+        "bytes": 8
+    },
+    {
+        "name": "code1024_p97",
+        "cls": "code-grow-size",
+        "mutations": [
+            {
+                "inject": "Svc::FileDownlink::sendDataPacket",
+                "code": "__asm__ volatile(\".rept 512\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 97,
+        "bytes": 1024
+    },
+    {
+        "name": "code8_p03",
+        "cls": "code-grow-size",
+        "mutations": [
+            {
+                "inject": "ring_buf_put",
+                "code": "__asm__ volatile(\".rept 4\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 3,
+        "bytes": 8
+    },
+    {
+        "name": "code1024_p03",
+        "cls": "code-grow-size",
+        "mutations": [
+            {
+                "inject": "ring_buf_put",
+                "code": "__asm__ volatile(\".rept 512\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "base",
+        "pos": 3,
+        "bytes": 1024
+    },
+    {
+        "name": "tag_same_len",
+        "cls": "version",
+        "mutations": [
+            {
+                "tag": "v2.0.3-david"
+            }
+        ],
+        "base": "base"
+    },
+    {
+        "name": "tag_plus1",
+        "cls": "version",
+        "mutations": [
+            {
+                "tag": "v2.0.10-david"
+            }
+        ],
+        "base": "base"
+    },
+    {
+        "name": "cfg_O2",
+        "cls": "build-config",
+        "mutations": [
+            {
+                "prj": "CONFIG_SPEED_OPTIMIZATIONS=y"
+            }
+        ],
+        "base": "base"
+    },
+    {
+        "name": "cfg_noassert",
+        "cls": "build-config",
+        "mutations": [
+            {
+                "prj": "CONFIG_ASSERT=n"
+            }
+        ],
+        "base": "base"
+    },
+    {
+        "name": "bss_base",
+        "cls": "ram-base",
+        "mutations": [
+            {
+                "inject": "Components::ModeManager::GET_CURRENT_MODE_cmdHandler",
+                "code": "static volatile unsigned char ps_pad[4]; ps_pad[0] = 1;"
+            }
+        ],
+        "base": "base",
+        "pos": 40,
+        "bytes": null
+    },
+    {
+        "name": "bss64_p40",
+        "cls": "ram-bss",
+        "mutations": [
+            {
+                "inject": "Components::ModeManager::GET_CURRENT_MODE_cmdHandler",
+                "code": "static volatile unsigned char ps_pad[68]; ps_pad[0] = 1;"
+            }
+        ],
+        "base": "bss_base",
+        "pos": 40,
+        "bytes": 64
+    },
+    {
+        "name": "bss4096_p40",
+        "cls": "ram-bss",
+        "mutations": [
+            {
+                "inject": "Components::ModeManager::GET_CURRENT_MODE_cmdHandler",
+                "code": "static volatile unsigned char ps_pad[4100]; ps_pad[0] = 1;"
+            }
+        ],
+        "base": "bss_base",
+        "pos": 40,
+        "bytes": 4096
+    },
+    {
+        "name": "data_base",
+        "cls": "ram-base",
+        "mutations": [
+            {
+                "inject": "Components::ModeManager::GET_CURRENT_MODE_cmdHandler",
+                "code": "static volatile unsigned char ps_dat[4] = {1}; ps_dat[0] = 2;"
+            }
+        ],
+        "base": "base",
+        "pos": 40,
+        "bytes": null
+    },
+    {
+        "name": "data64_p40",
+        "cls": "ram-data",
+        "mutations": [
+            {
+                "inject": "Components::ModeManager::GET_CURRENT_MODE_cmdHandler",
+                "code": "static volatile unsigned char ps_dat[68] = {1}; ps_dat[0] = 2;"
+            }
+        ],
+        "base": "data_base",
+        "pos": 40,
+        "bytes": 64
+    },
+    {
+        "name": "ro_base",
+        "cls": "rodata-base",
+        "mutations": [
+            {
+                "inject": "Components::ModeManager::GET_CURRENT_MODE_cmdHandler",
+                "code":
+                    "static const unsigned char ps_ro[4] = {1, 2}; const unsigned char* volatile ps_p = ps_ro; (void)ps_p;"
+            }
+        ],
+        "base": "base",
+        "pos": 40,
+        "bytes": null
+    },
+    {
+        "name": "rodata64_p40",
+        "cls": "rodata",
+        "mutations": [
+            {
+                "inject": "Components::ModeManager::GET_CURRENT_MODE_cmdHandler",
+                "code":
+                    "static const unsigned char ps_ro[68] = {1, 2}; const unsigned char* volatile ps_p = ps_ro; (void)ps_p;"
+            }
+        ],
+        "base": "ro_base",
+        "pos": 40,
+        "bytes": 64
+    },
+    {
+        "name": "gap_base",
+        "cls": "gap-base",
+        "mutations": [
+            {
+                "replace": "lib/zephyr-workspace/zephyr/include/zephyr/arch/arm/cortex_m/scripts/linker.ld",
+                "old": "\t*(.glue_7t) *(.glue_7) *(.vfp11_veneer) *(.v4_bx)\n\t. = ALIGN(4);\n",
+                "new": "\t*(.glue_7t) *(.glue_7) *(.vfp11_veneer) *(.v4_bx)\n\t. = ALIGN(4);\n\t. = ALIGN(0x2000);\n",
+                "reconf": true
+            }
+        ],
+        "base": "base"
+    },
+    {
+        "name": "gap_code64_p50",
+        "cls": "gap",
+        "mutations": [
+            {
+                "replace": "lib/zephyr-workspace/zephyr/include/zephyr/arch/arm/cortex_m/scripts/linker.ld",
+                "old": "\t*(.glue_7t) *(.glue_7) *(.vfp11_veneer) *(.v4_bx)\n\t. = ALIGN(4);\n",
+                "new": "\t*(.glue_7t) *(.glue_7) *(.vfp11_veneer) *(.v4_bx)\n\t. = ALIGN(4);\n\t. = ALIGN(0x2000);\n",
+                "reconf": true
+            },
+            {
+                "inject": "Utilities::BufferCollector::singleIn_handler",
+                "code": "__asm__ volatile(\".rept 32\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "gap_base",
+        "pos": 50,
+        "bytes": 64
+    },
+    {
+        "name": "gap_code64_p97",
+        "cls": "gap",
+        "mutations": [
+            {
+                "replace": "lib/zephyr-workspace/zephyr/include/zephyr/arch/arm/cortex_m/scripts/linker.ld",
+                "old": "\t*(.glue_7t) *(.glue_7) *(.vfp11_veneer) *(.v4_bx)\n\t. = ALIGN(4);\n",
+                "new": "\t*(.glue_7t) *(.glue_7) *(.vfp11_veneer) *(.v4_bx)\n\t. = ALIGN(4);\n\t. = ALIGN(0x2000);\n",
+                "reconf": true
+            },
+            {
+                "inject": "Svc::FileDownlink::sendDataPacket",
+                "code": "__asm__ volatile(\".rept 32\\n nop\\n .endr\");"
+            }
+        ],
+        "base": "gap_base",
+        "pos": 97,
+        "bytes": 64
+    },
+    {
+        "name": "bssa8_base",
+        "cls": "ram-base",
+        "mutations": [
+            {
+                "inject": "Components::ModeManager::GET_CURRENT_MODE_cmdHandler",
+                "code": "alignas(8) static volatile unsigned char ps_pad[8]; ps_pad[0] = 1;"
+            }
+        ],
+        "base": "base",
+        "pos": 40,
+        "bytes": null
+    },
+    {
+        "name": "bssa8_64_p40",
+        "cls": "ram-bss-a8",
+        "mutations": [
+            {
+                "inject": "Components::ModeManager::GET_CURRENT_MODE_cmdHandler",
+                "code": "alignas(8) static volatile unsigned char ps_pad[72]; ps_pad[0] = 1;"
+            }
+        ],
+        "base": "bssa8_base",
+        "pos": 40,
+        "bytes": 64
+    },
+    {
+        "name": "roa8_base",
+        "cls": "rodata-base",
+        "mutations": [
+            {
+                "inject": "Components::ModeManager::GET_CURRENT_MODE_cmdHandler",
+                "code":
+                    "alignas(8) static const unsigned char ps_ro[8] = {1, 2}; const unsigned char* volatile ps_p = ps_ro; (void)ps_p;"
+            }
+        ],
+        "base": "base",
+        "pos": 40,
+        "bytes": null
+    },
+    {
+        "name": "rodataa8_64_p40",
+        "cls": "rodata-a8",
+        "mutations": [
+            {
+                "inject": "Components::ModeManager::GET_CURRENT_MODE_cmdHandler",
+                "code":
+                    "alignas(8) static const unsigned char ps_ro[72] = {1, 2}; const unsigned char* volatile ps_p = ps_ro; (void)ps_p;"
+            }
+        ],
+        "base": "roa8_base",
+        "pos": 40,
+        "bytes": 64
+    }
+]
