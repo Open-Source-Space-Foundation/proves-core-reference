@@ -138,6 +138,7 @@ NICLA_BUILD_DIR ?= $(shell pwd)/build-nicla
 PROVES_ARTIFACT_DIR ?= $(shell pwd)/build-artifacts/proves
 NICLA_ARTIFACT_DIR ?= $(shell pwd)/build-artifacts/nicla
 PROVES_DEPLOYMENT ?= $(PROVES_ARTIFACT_DIR)/zephyr/fprime-zephyr-deployment
+NICLA_DEPLOYMENT ?= $(NICLA_ARTIFACT_DIR)/zephyr/fprime-zephyr-deployment
 BUILD_DIR ?= $(PROVES_BUILD_DIR)
 
 .PHONY: generate generate-proves
@@ -333,6 +334,14 @@ test-integration: uv ## Run integration tests (set TEST=<name|file.py> or pass t
 # Allow test names to be passed as targets without Make trying to execute them
 %:
 	@:
+
+.PHONY: test-integration-nicla
+test-integration-nicla: uv ## Run Nicla Vision integration tests (GDS must be running: make gds-nicla UART_DEVICE=...)
+	@test -d "$(NICLA_DEPLOYMENT)" || { echo "No Nicla deployment at $(NICLA_DEPLOYMENT). Run make build-nicla first."; exit 1; }
+	$(UV_RUN) pytest PROVESFlightControllerReference/NiclaDeployment/test/int \
+		--deployment $(NICLA_DEPLOYMENT) \
+		--with-nicla \
+		$(PYTEST_ARGS)
 
 .PHONY: sync-sequence-number
 sync-sequence-number: uv ## Synchronize GDS/flight sequence number
