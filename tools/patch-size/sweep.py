@@ -3,6 +3,8 @@
 whole-image references (bsdiff4/bz2 and the SPatch op stream under xz) that no flight decoder runs.
 
 usage: sweep.py OUT_DIR RESULTS.json OLD:NEW [OLD:NEW ...]
+
+Measured pairs are merged into RESULTS.json if it exists; other pairs in it are kept.
 """
 
 import json
@@ -65,8 +67,8 @@ def sizes(old, new):
     return r
 
 
-out = Path(sys.argv[1])
-res = {}
+out, results = Path(sys.argv[1]), Path(sys.argv[2])
+res = json.loads(results.read_text()) if results.exists() else {}
 for pair in sys.argv[3:]:
     o, n = pair.split(":")
     res[pair] = sizes((out / f"{o}.bin").read_bytes(), (out / f"{n}.bin").read_bytes())
@@ -79,4 +81,4 @@ for pair in sys.argv[3:]:
         },
         flush=True,
     )
-Path(sys.argv[2]).write_text(json.dumps(res, indent=1))
+results.write_text(json.dumps(res, indent=1) + "\n")

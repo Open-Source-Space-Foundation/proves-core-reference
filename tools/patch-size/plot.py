@@ -18,6 +18,7 @@ BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 plt.rcParams.update(
     {
+        "svg.hashsalt": "patch-size",  # stable element ids, so regenerating leaves unchanged charts unchanged
         "font.family": "DejaVu Sans",
         "font.size": 10,
         "text.color": INK,
@@ -41,7 +42,7 @@ KB = 1024
 def save(fig, out, name):
     """Write the figure as SVG (and PNG when $PNG is set)"""
     fig.tight_layout()
-    fig.savefig(out / f"{name}.svg")
+    fig.savefig(out / f"{name}.svg", metadata={"Date": None})
     if os.environ.get("PNG"):
         fig.savefig(out / f"{name}.png", dpi=110)
     plt.close(fig)
@@ -109,8 +110,8 @@ def classes(rows, sweep, out):
         ),
         ("Kconfig: CONFIG_ASSERT=n", r["cfg_noassert"]["patch"], "rebuild"),
         (
-            "Whole new image, xz (no patch)",
-            sweep["base:code64_p50"]["ref/new_image_xz"],
+            "Whole -O2 image, xz (no patch)",
+            sweep["base:cfg_O2"]["ref/new_image_xz"],
             "rebuild",
         ),
         ("Compiler -O2 instead of -Os", r["cfg_O2"]["patch"], "rebuild"),
@@ -129,9 +130,6 @@ def classes(rows, sweep, out):
     ax.set_xlim(2, 3000)
     ax.set_xlabel("SPatch size, KB (log scale; lzss, 4 KB chunks)")
     label_bars(ax, bars, [v / KB for _, v, _ in items], horizontal=True)
-    for x, t, ha in ((9.6, "1 segment ", "right"), (16.7, " 1 good pass", "left")):
-        ax.axvline(x, color=INK2, lw=0.8, ls=(0, (3, 3)))
-        ax.text(x, len(items) - 0.3, t, fontsize=8, color=INK2, ha=ha)
     from matplotlib.patches import Patch
 
     ax.legend(

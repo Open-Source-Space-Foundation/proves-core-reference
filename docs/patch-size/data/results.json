@@ -10,8 +10,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 0,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 0,
         "bss_shift": 0,
@@ -216,8 +216,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 0,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 0,
         "bss_shift": 0,
@@ -429,8 +429,8 @@
         "section_delta": {
             "text": 64,
             "rodata": 0,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 64,
         "bss_shift": 0,
@@ -642,8 +642,8 @@
         "section_delta": {
             "text": 64,
             "rodata": 0,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 64,
         "bss_shift": 0,
@@ -855,8 +855,8 @@
         "section_delta": {
             "text": 64,
             "rodata": 0,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 64,
         "bss_shift": 0,
@@ -1068,8 +1068,8 @@
         "section_delta": {
             "text": 64,
             "rodata": 0,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 64,
         "bss_shift": 0,
@@ -1281,8 +1281,8 @@
         "section_delta": {
             "text": 64,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 64,
         "bss_shift": 0,
@@ -1494,8 +1494,8 @@
         "section_delta": {
             "text": 64,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 64,
         "bss_shift": 0,
@@ -1707,8 +1707,8 @@
         "section_delta": {
             "text": 64,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 64,
         "bss_shift": 0,
@@ -1920,8 +1920,8 @@
         "section_delta": {
             "text": 64,
             "rodata": 0,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 64,
         "bss_shift": 0,
@@ -2133,8 +2133,8 @@
         "section_delta": {
             "text": 64,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 64,
         "bss_shift": 0,
@@ -2346,8 +2346,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 0,
         "bss_shift": 0,
@@ -2559,8 +2559,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 0,
         "bss_shift": 0,
@@ -2772,8 +2772,8 @@
         "section_delta": {
             "text": 8,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 8,
         "bss_shift": 0,
@@ -2985,8 +2985,8 @@
         "section_delta": {
             "text": 16,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 16,
         "bss_shift": 0,
@@ -3198,8 +3198,8 @@
         "section_delta": {
             "text": 32,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 32,
         "bss_shift": 0,
@@ -3411,8 +3411,8 @@
         "section_delta": {
             "text": 256,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 256,
         "bss_shift": 0,
@@ -3624,8 +3624,8 @@
         "section_delta": {
             "text": 1024,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 1024,
         "bss_shift": 0,
@@ -3837,8 +3837,8 @@
         "section_delta": {
             "text": 4096,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 4096,
         "bss_shift": 0,
@@ -4051,8 +4051,8 @@
         "section_delta": {
             "text": 8,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 8,
         "bss_shift": 0,
@@ -4264,8 +4264,8 @@
         "section_delta": {
             "text": 1024,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 1024,
         "bss_shift": 0,
@@ -4477,8 +4477,8 @@
         "section_delta": {
             "text": 8,
             "rodata": 0,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 8,
         "bss_shift": 0,
@@ -4690,8 +4690,8 @@
         "section_delta": {
             "text": 1024,
             "rodata": 0,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 1024,
         "bss_shift": 0,
@@ -4903,8 +4903,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 0,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 0,
         "bss_shift": 0,
@@ -5116,8 +5116,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 0,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 0,
         "bss_shift": 0,
@@ -5329,8 +5329,8 @@
         "section_delta": {
             "text": 238072,
             "rodata": 7520,
-            "bss": 62,
-            "data": 192
+            "data": 192,
+            "bss": 62
         },
         "rodata_shift": 239120,
         "bss_shift": 216,
@@ -5602,8 +5602,8 @@
         "section_delta": {
             "text": -19888,
             "rodata": -9508,
-            "bss": -50,
-            "data": 0
+            "data": 0,
+            "bss": -50
         },
         "rodata_shift": -19888,
         "bss_shift": 0,
@@ -5807,8 +5807,8 @@
         "section_delta": {
             "text": 8,
             "rodata": 0,
-            "bss": 4,
-            "data": 0
+            "data": 0,
+            "bss": 4
         },
         "rodata_shift": 8,
         "bss_shift": 0,
@@ -6020,8 +6020,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 0,
-            "bss": 64,
-            "data": 0
+            "data": 0,
+            "bss": 64
         },
         "rodata_shift": 0,
         "bss_shift": 0,
@@ -6233,8 +6233,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 0,
-            "bss": 4096,
-            "data": 0
+            "data": 0,
+            "bss": 4096
         },
         "rodata_shift": 0,
         "bss_shift": 0,
@@ -6446,8 +6446,8 @@
         "section_delta": {
             "text": 8,
             "rodata": 0,
-            "bss": 0,
-            "data": 8
+            "data": 8,
+            "bss": 0
         },
         "rodata_shift": 8,
         "bss_shift": 8,
@@ -6659,8 +6659,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 0,
-            "bss": 0,
-            "data": 64
+            "data": 64,
+            "bss": 0
         },
         "rodata_shift": 0,
         "bss_shift": 64,
@@ -6872,8 +6872,8 @@
         "section_delta": {
             "text": 8,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 8,
         "bss_shift": 0,
@@ -7085,8 +7085,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 64,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 0,
         "bss_shift": 0,
@@ -7298,8 +7298,8 @@
         "section_delta": {
             "text": 3624,
             "rodata": 0,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 3624,
         "bss_shift": 0,
@@ -7511,8 +7511,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 0,
         "bss_shift": 0,
@@ -7724,8 +7724,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 4,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 0,
         "bss_shift": 0,
@@ -7937,8 +7937,8 @@
         "section_delta": {
             "text": 8,
             "rodata": 0,
-            "bss": 8,
-            "data": 0
+            "data": 0,
+            "bss": 8
         },
         "rodata_shift": 8,
         "bss_shift": 0,
@@ -8150,8 +8150,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 0,
-            "bss": 64,
-            "data": 0
+            "data": 0,
+            "bss": 64
         },
         "rodata_shift": 0,
         "bss_shift": 0,
@@ -8363,8 +8363,8 @@
         "section_delta": {
             "text": 8,
             "rodata": 8,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 8,
         "bss_shift": 0,
@@ -8576,8 +8576,8 @@
         "section_delta": {
             "text": 0,
             "rodata": 64,
-            "bss": 0,
-            "data": 0
+            "data": 0,
+            "bss": 0
         },
         "rodata_shift": 0,
         "bss_shift": 0,

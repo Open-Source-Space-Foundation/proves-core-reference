@@ -14,6 +14,7 @@ after mapping each new address back to its old address through matched symbols.
 import argparse
 import bisect
 import json
+import re
 import struct
 import subprocess
 import sys
@@ -201,7 +202,13 @@ def main():
             f"{row['name']:16} patch {row['patch']:7,} reloc {row.get('relocated')} delta {delta} changed {row['changed']}",
             flush=True,
         )
-    a.results.write_text(json.dumps(rows, indent=1))
+    text = json.dumps(rows, indent=1)
+    text = re.sub(
+        r"\[\s*(\d+(?:,\s*\d+)*)\s*\]",
+        lambda m: "[" + re.sub(r"\s+", "", m.group(1)) + "]",
+        text,
+    )
+    a.results.write_text(text + "\n")
 
 
 if __name__ == "__main__":

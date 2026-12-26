@@ -3,7 +3,9 @@
 
 usage: levers.py TREE EXPERIMENTS.json OUT_DIR [--only NAME ...]
 
-TREE is a built PCR-style checkout (build-fprime-automatic-zephyr exists, fprime-util on PATH).
+TREE is a built PCR-style checkout (build-fprime-automatic-zephyr exists, fprime-util on PATH) at a
+release tag. Use a clone made for this: after each experiment the harness reverts every edit in TREE,
+its submodules and west projects. It refuses to start on a tree with uncommitted changes.
 Each experiment mutates TREE, builds, saves NAME.bin/NAME.elf in OUT_DIR, then restores TREE.
 Mutations:
   {"inject": SYMBOL, "code": C}        insert C after the opening brace of SYMBOL (located via the base ELF)
@@ -38,7 +40,11 @@ SUBMODULES = [
 WEST_GLOBS = ["lib/zephyr-workspace/bootloader/*", "lib/zephyr-workspace/modules/*/*"]
 BASE_TAG = os.environ.get(
     "BASE_TAG"
-)  # the release tag on HEAD; read from the tree when unset
+)  # release tag on HEAD; read from the tree when unset
+base_tag_object = (
+    ""  # what refs/tags/BASE_TAG points at, so a moved tag comes back unchanged
+)
+moved_tags: list[str] = []
 ZEPHYR_PATCH = "patches/zephyr-veml6031-data-ready-timeout.patch"
 
 
@@ -49,23 +55,51 @@ def sh(cmd, cwd, **kw):
     ).stdout
 
 
+def nested_repos(tree: Path) -> list[str]:
+    """Submodules and west projects: separate git trees the experiments may edit"""
+    west = [
+        str(p.relative_to(tree))
+        for g in WEST_GLOBS
+        for p in tree.glob(g)
+        if (p / ".git").exists()
+    ]
+    return [s for s in SUBMODULES if (tree / s / ".git").exists()] + west
+
+
+def refuse_dirty(tree: Path):
+    """Exit unless TREE and its nested repos are clean (the known Zephyr patch may be applied)"""
+    patched = set()
+    if (tree / ZEPHYR_PATCH).exists():
+        patched = set(
+            re.findall(r"^\+\+\+ b/(\S+)", (tree / ZEPHYR_PATCH).read_text(), re.M)
+        )
+    dirty = [
+        f"{line[3:]}"
+        for line in sh(
+            "git status --porcelain --ignore-submodules=all", tree
+        ).splitlines()
+    ]
+    for repo in nested_repos(tree):
+        for line in sh("git status --porcelain", tree / repo).splitlines():
+            if not (repo == "lib/zephyr-workspace/zephyr" and line[3:] in patched):
+                dirty.append(f"{repo}/{line[3:]}")
+    if dirty:
+        sys.exit(
+            "levers.py reverts every edit in TREE; refusing to run on uncommitted changes. "
+            "Use a separate clone. Dirty: " + ", ".join(dirty[:10])
+        )
+
+
 def restore(tree: Path):
     """Return the tree, its submodules and west projects to the base build state"""
     for f in sh("git ls-files -v", tree).splitlines():
         if f.startswith("h "):
             sh(f"git update-index --no-assume-unchanged '{f[2:]}'", tree)
-    for t in sh("git tag --points-at HEAD", tree).split():
-        if t != BASE_TAG:
-            sh(f"git tag -d {t}", tree)
-    if not sh(f"git tag -l {BASE_TAG}", tree).strip():
-        sh(f"git tag {BASE_TAG}", tree)
+    while moved_tags:
+        sh(f"git tag -d {moved_tags.pop()}", tree)
+    sh(f"git update-ref refs/tags/{BASE_TAG} {base_tag_object}", tree)
     sh("git checkout -q -- . && git clean -fdq PROVESFlightControllerReference", tree)
-    for s in SUBMODULES + [
-        str(p.relative_to(tree))
-        for g in WEST_GLOBS
-        for p in tree.glob(g)
-        if (p / ".git").exists()
-    ]:
+    for s in nested_repos(tree):
         sh("git checkout -q -- . && git clean -fdq", tree / s)
     if (tree / ZEPHYR_PATCH).exists():
         sh(f"git apply ../../../{ZEPHYR_PATCH}", tree / "lib/zephyr-workspace/zephyr")
@@ -112,7 +146,8 @@ def mutate(tree: Path, syms, m):
         with open(tree / "prj.conf", "a") as f:
             f.write("\n" + m["prj"] + "\n")
     elif "tag" in m:
-        sh(f"git tag -d {BASE_TAG} && git tag {m['tag']}", tree)
+        sh(f"git update-ref -d refs/tags/{BASE_TAG} && git tag {m['tag']}", tree)
+        moved_tags.append(m["tag"])
     elif "cmake" in m:
         p = tree / "CMakeLists.txt"
         s = p.read_text()
@@ -153,8 +188,13 @@ def main():
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     exps = json.loads(a.experiments.read_text())
-    global BASE_TAG
-    BASE_TAG = BASE_TAG or sh("git tag --points-at HEAD", a.tree).split()[0]
+    global BASE_TAG, base_tag_object
+    tags = sh("git tag --points-at HEAD", a.tree).split()
+    if not BASE_TAG and len(tags) != 1:
+        sys.exit(f"HEAD has tags {tags}: check out one release tag or set BASE_TAG")
+    BASE_TAG = BASE_TAG or tags[0]
+    base_tag_object = sh(f"git rev-parse refs/tags/{BASE_TAG}", a.tree).strip()
+    refuse_dirty(a.tree)
     restore(a.tree)
     if not (a.out / "base.elf").exists():
         build(a.tree, a.out, "base", a.out / "base.log")
