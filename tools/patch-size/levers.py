@@ -68,11 +68,16 @@ def nested_repos(tree: Path) -> list[str]:
 
 def refuse_dirty(tree: Path):
     """Exit unless TREE and its nested repos are clean (the known Zephyr patch may be applied)"""
-    patched = set()
-    if (tree / ZEPHYR_PATCH).exists():
-        patched = set(
-            re.findall(r"^\+\+\+ b/(\S+)", (tree / ZEPHYR_PATCH).read_text(), re.M)
+    hidden = [f[2:] for f in sh("git ls-files -v", tree).splitlines() if f[0].islower()]
+    if hidden:
+        sys.exit(
+            "levers.py clears assume-unchanged flags; files already flagged: "
+            + ", ".join(hidden[:10])
         )
+    zephyr = "lib/zephyr-workspace/zephyr"
+    expected = ""
+    if (tree / ZEPHYR_PATCH).exists():
+        expected = sh(f"git patch-id --stable < ../../../{ZEPHYR_PATCH}", tree / zephyr)
     dirty = [
         f"{line[3:]}"
         for line in sh(
@@ -80,9 +85,15 @@ def refuse_dirty(tree: Path):
         ).splitlines()
     ]
     for repo in nested_repos(tree):
-        for line in sh("git status --porcelain", tree / repo).splitlines():
-            if not (repo == "lib/zephyr-workspace/zephyr" and line[3:] in patched):
-                dirty.append(f"{repo}/{line[3:]}")
+        status = sh("git status --porcelain", tree / repo).splitlines()
+        applied = (
+            sh("git diff | git patch-id --stable", tree / repo)
+            if repo == zephyr
+            else ""
+        )
+        if expected and applied.split()[:1] == expected.split()[:1]:
+            status = [line for line in status if line.startswith("??")]
+        dirty += [f"{repo}/{line[3:]}" for line in status]
     if dirty:
         sys.exit(
             "levers.py reverts every edit in TREE; refusing to run on uncommitted changes. "
@@ -108,7 +119,9 @@ def restore(tree: Path):
 def symbol_sources(nm: str, elf: Path) -> dict:
     """Function name -> (source file, line) from the ELF debug info"""
     out = {}
-    for line in sh(f"{nm} -C -l --defined-only {elf}", elf.parent).splitlines():
+    for line in sh(
+        f"{nm} -C -l --defined-only {elf.resolve()}", elf.parent
+    ).splitlines():
         m = re.match(r"^[0-9a-f]+ [tT] (.*)\t(/.*):(\d+)$", line)
         if m:
             out.setdefault(m.group(1), (m.group(2), int(m.group(3))))
@@ -192,9 +205,25 @@ def main():
     tags = sh("git tag --points-at HEAD", a.tree).split()
     if not BASE_TAG and len(tags) != 1:
         sys.exit(f"HEAD has tags {tags}: check out one release tag or set BASE_TAG")
+    exp_tags = {m["tag"] for e in exps for m in e["mutations"] if "tag" in m}
+    if exp_tags & set(tags):
+        sys.exit(
+            f"HEAD carries experiment tag {exp_tags & set(tags)} from a killed run; delete it"
+        )
     BASE_TAG = BASE_TAG or tags[0]
+    if exp_tags and set(tags) - {BASE_TAG}:
+        sys.exit(
+            f"HEAD has tags besides {BASE_TAG}; git describe may pick them over a tag experiment"
+        )
     base_tag_object = sh(f"git rev-parse refs/tags/{BASE_TAG}", a.tree).strip()
     refuse_dirty(a.tree)
+    stamp = a.out / "source.txt"
+    source = f"{a.tree.resolve()} {sh('git rev-parse HEAD', a.tree).strip()}\n"
+    if stamp.exists() and stamp.read_text() != source:
+        sys.exit(
+            f"{a.out} holds builds of {stamp.read_text().strip()}; use a fresh output dir"
+        )
+    stamp.write_text(source)
     restore(a.tree)
     if not (a.out / "base.elf").exists():
         build(a.tree, a.out, "base", a.out / "base.log")
@@ -202,7 +231,8 @@ def main():
     for e in exps:
         if a.only and e["name"] not in a.only:
             continue
-        if (a.out / f"{e['name']}.bin").exists() and not a.only:
+        done = all((a.out / f"{e['name']}.{x}").exists() for x in ("bin", "elf"))
+        if done and not a.only:
             continue
         reconf = False
         try:
