@@ -112,10 +112,12 @@ Open `http://localhost:5000` to reach the GDS UI.
 
 After `make build-nicla`:
 - `build-artifacts/nicla/zephyr.hex` exists
-- After flashing and GDS connect: `version.VERSION_STRING` channel updates with the firmware version
+- After flashing and GDS connect: `version.FrameworkVersion` and `version.ProjectVersion` channels update within 1 s of boot (sent by `Version::config(true)` at topology startup, then flushed by the first 1 Hz `tlmSend.Run` tick)
 
 Smoke test commands to send from GDS:
 - `cmdDisp.CMD_NO_OP` → expect `cmdDisp.OpCodeCompleted` event
+
+**Phase 1 status**: Both builds (`make build` = `build-proves` + `build-nicla`) confirmed passing as of `34c792ed`. `CMD_NO_OP` confirmed working on hardware. `version.FrameworkVersion` hardware check is the final sign-off step.
 
 ### Phase 2 — watchdog and time
 
