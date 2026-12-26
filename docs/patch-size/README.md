@@ -12,7 +12,7 @@ Patch size depends on whether addresses move, not on how much you change.
 
 - **Nothing moves: 3-5 KB.** Changed constants, a same-length version string, or fixes that keep every function the same size. Most of this is the format floor (2.8 KB for an identical image).
 - **Addresses move: 17-80 KB.** Any change in code size, or any new object placed before others. 8 B of new code costs 18-37 KB.
-- **Everything changes: 100-700 KB.** A Kconfig switch, an optimization level, a toolchain or framework bump. At `-O2` the patch (708 KB) is bigger than the whole `-O2` image compressed with xz (372 KB), so send a compressed image instead.
+- **Everything changes: 100-700 KB.** A Kconfig switch, an optimization level, a toolchain or framework bump. At `-O2` the patch (708 KB) is bigger than the whole `-O2` image compressed with xz (372 KB). The flight full-image path writes the uploaded file to the slot as is and has no decoder, so that 372 KB is a reference, not an update path you can use today.
 
 ## Why a small change is expensive
 
@@ -65,7 +65,7 @@ All bars are the same change (+64 B of code at 50 % of `.text`).
 
 Three findings drive this table:
 
-1. **Chunk independence costs about 2x.** Each 4 KB chunk restarts the coder and its 256 B LZSS window, so it re-learns the same "+64" pattern 176 times. The same op stream as one xz stream is 19.4 KB.
+1. **Chunk independence costs about 1.6x, on top of the coder.** Each chunk restarts its coder, so it re-learns the same "+64" pattern 176 times. With the coder held fixed, the op stream is 31.2 KB as LZMA in independent 8 KB chunks and 19.4 KB as one xz stream. The flight LZSS coder, with its 256 B window, adds the rest of the gap to 45.7 KB.
 2. **A relocation-aware patcher removes the move cost.** `tools/patch-size/relocate.py` predicts the new image from the old one: it lays old bytes at their new addresses, adds the shift to every word that holds a moved address, and re-encodes every `BL`/`B.W`. The patch from that prediction is 3.7-4.7 KB for every code-growth variant at every size and position, plus a shift map of 24-48 B. It does not model `MOVW`/`MOVT` pairs or PC-relative literal loads, so those stay in the residual.
 3. **The format floor is 2.8 KB.** An identical image still costs 176 chunk headers of 12 B plus a few op bytes per chunk. 8 KB chunks halve the per-chunk cost: a same-source rebuild drops from 3.1 KB to 1.7 KB.
 
@@ -92,7 +92,7 @@ Build habits that need no flight change:
 
 ## Reproduce
 
-Run `levers.py` in a separate clone made for this, checked out at a release tag. After each experiment it reverts every edit in that clone, its submodules and west projects, and it refuses to start if any of them has uncommitted changes. The clone needs a finished `make` (so `build-fprime-automatic-zephyr/` exists) with `fprime-util` and `arm-zephyr-eabi-nm` on `PATH`. The scripts need a Python environment with `fprime-extras-spatch` (`lib/fprime-extras/python`), `bsdiff4` 1.2.x and `matplotlib`.
+Run `levers.py` in a separate clone made for this, checked out at a release tag. After each experiment it reverts every edit in that clone, its submodules and west projects, and it refuses to start if any of them has uncommitted changes, a file already marked `assume-unchanged`, or an extra tag on `HEAD`. Use one output directory per clone and commit: `levers.py` records both in `source.txt` there and refuses an output directory made from another. The clone needs a finished `make` (so `build-fprime-automatic-zephyr/` exists) with `fprime-util` and `arm-zephyr-eabi-nm` on `PATH`. The scripts need a Python environment with `fprime-extras-spatch` (`lib/fprime-extras/python`), `bsdiff4` 1.2.x and `matplotlib`.
 
 ```bash
 git clone --recurse-submodules <this repo> /tmp/pcr-levers && cd /tmp/pcr-levers && git checkout <release tag> && make

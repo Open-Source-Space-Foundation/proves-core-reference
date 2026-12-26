@@ -61,12 +61,13 @@ def symbols(nm, elf):
 
 
 def shift_map(old_syms, new_syms):
-    """Sorted (new_addr, new_end, shift) for symbols present in both images with equal size"""
+    """Sorted (new_addr, new_end, shift) for flash symbols; shift is None unless the
+    symbol is in both images with equal size"""
     pairs = []
     for name, (na, ns) in new_syms.items():
         o = old_syms.get(name)
-        if o and o[1] == ns and FLASH[0] <= na < FLASH[1]:
-            pairs.append((na, na + ns, na - o[0]))
+        if FLASH[0] <= na < FLASH[1]:
+            pairs.append((na, na + ns, na - o[0] if o and o[1] == ns else None))
     pairs.sort()
     return pairs
 
@@ -89,13 +90,18 @@ def is_bl_second(hw):
 def classify(old, new, pairs, text_end):
     """Bytes of the new image that differ from their old counterpart, split pointer/branch/other"""
     starts = [p[0] for p in pairs]
+    shifts, last = [], None
+    for _, _, d in pairs:
+        last = d if d is not None else last
+        shifts.append(last)
     counts = dict(pointer=0, branch=0, other=0, unmapped=0)
 
     def old_of(a):
+        """Old address of new address a; gaps between symbols move with the last matched one"""
         i = bisect.bisect_right(starts, a) - 1
-        return (
-            None if i < 0 else a - pairs[i][2]
-        )  # gaps inherit the preceding symbol's shift
+        if i < 0 or shifts[i] is None or (pairs[i][2] is None and a < pairs[i][1]):
+            return None
+        return a - shifts[i]
 
     def hw(buf, off):
         return (
