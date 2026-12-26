@@ -41,7 +41,7 @@ The Nicla uses USB DFU. There are two ways to enter DFU mode:
 
 ### Option A — Software trigger via F Prime command (preferred after first flash)
 
-With GDS connected and firmware running, send the trigger command. The Nicla deployment includes a `bootloaderTrigger` component that writes `0xdf59` to TAMP_BKP0R (RTC backup register 0, address `0x58004100`) and calls `sys_reboot()`. The Arduino ArduinoCore-mbed bootloader reads this register at startup and enters USB DFU mode when it finds `0xdf59`.
+With GDS connected and firmware running, send the trigger command. The Nicla deployment includes a `bootloaderTrigger` component that writes `0xdf59` to TAMP_BKP0R (RTC backup register 0, address `0x58004050`) and calls `sys_reboot()`. The Arduino ArduinoCore-mbed bootloader reads this register at startup and enters USB DFU mode when it finds `0xdf59`.
 
 1. In GDS → send `bootloaderTrigger.TRIGGER_BOOTLOADER`
 2. In a terminal, **immediately** run `make flash-nicla`
