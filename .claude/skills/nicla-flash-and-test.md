@@ -117,7 +117,7 @@ After `make build-nicla`:
 Smoke test commands to send from GDS:
 - `cmdDisp.CMD_NO_OP` → expect `cmdDisp.OpCodeCompleted` event
 
-**Phase 1 status**: Both builds (`make build` = `build-proves` + `build-nicla`) confirmed passing as of `34c792ed`. `CMD_NO_OP` confirmed working on hardware. `version.FrameworkVersion` hardware check is the final sign-off step.
+**Phase 1 status**: ✅ COMPLETE as of `0e26a623`. All 3 automated integration tests pass on hardware via `make test-integration-nicla`: `CMD_NO_OP` → OpCodeCompleted, `VERSION(FRAMEWORK)` → `FrameworkVersion` channel, `VERSION(PROJECT)` → `ProjectVersion` channel.
 
 ### Phase 2 — watchdog and time
 
