@@ -1,0 +1,108 @@
+# What drives SPatch size
+
+Goal: know, before writing an update, how big its DeltaPatcher patch (SPatch) will be, and which levers make it smaller.
+
+Method: one change per firmware variant, each built from the same tree and patched against its own base with `fprime-extras-spatch` defaults (lzss coder, 4 KB chunks, 8-byte size fields). The base is PROVES Electra's flight v2.0.2 image (david-cubesat `v2.0.2-david`, 716,808 B, F Prime + Zephyr 4.4.2 on RP2350, `-Os`). A cloud rebuild of that tag differs from the flight image only in the auth key and the MCUboot signature, so the setup reproduces flight. 40 firmware variants built, plus 5 real changes measured earlier on the same base. KB here means 1,024 B.
+
+## The answer
+
+![Patch size by kind of update](update-classes.svg)
+
+Patch size depends on whether addresses move, not on how much you change.
+
+- **Nothing moves: 3-5 KB.** Changed constants, a same-length version string, or fixes that keep every function the same size. Most of this is the format floor (2.8 KB for an identical image).
+- **Addresses move: 17-80 KB.** Any change in code size, or any new object placed before others. 8 B of new code costs 18-37 KB.
+- **Everything changes: 100-700 KB.** A Kconfig switch, an optimization level, a toolchain or framework bump. At `-O2` the patch (708 KB) is bigger than the whole image compressed with xz (286 KB), so send a compressed image instead.
+
+## Why a small change is expensive
+
+![Changed bytes by position](position-changed-bytes.svg)
+
+Adding code moves everything linked after it. The patch must then carry every reference that crosses the change:
+
+- **Absolute addresses, about 26 KB no matter where.** `.rodata` sits right after `.text`, so any code growth moves all of `.rodata`. Every literal-pool pointer to a string or table, and every vtable entry, changes everywhere in the image.
+- **PC-relative calls and branches.** Thumb-2 `BL`/`B.W` offsets change for each call that crosses the change. This grows with the number of crossing calls: 1.5 KB at the start of `.text`, 35 KB at 75 %.
+
+![Patch bytes per chunk](chunk-heat.svg)
+
+The heat strips show where the patch bytes land: in every chunk after the change, in the pointer tables at the start of `.rodata`, and, through literal pools, in chunks before the change too.
+
+## Size barely matters, position does
+
+![Patch size against size of change](size-sweep.svg)
+
+From 8 B to 4 KB of new code in the same function, the patch stays between 37 and 49 KB with no trend. The bsdiff matcher adds about ±15 % of noise between changes of the same class. Growth of 2-4 B can vanish into alignment padding, but neighbouring code still shifts, so even that cost 27 KB.
+
+![Patch size by position](position-patch.svg)
+
+The same 64 B cost 21 KB at the start of `.text` and 52 KB at 75 %.
+
+RAM and constants follow the same rule. Zephyr links with `--sort-section=alignment` (`CONFIG_LINKER_SORT_BY_ALIGNMENT`), so placement depends on alignment:
+
+| +64 B added as | Where the linker put it | Patch |
+| --- | --- | --- |
+| byte array in `.bss` | last in `.bss` | 3.2 KB |
+| 8-aligned array in `.bss` | late in `.bss` | 5.0 KB |
+| initialized array (`.data`) | `.data` image after `.rodata` | 6.4 KB |
+| 8-aligned constant array | early in `.rodata` | 16.6 KB |
+
+## Levers
+
+![Levers on one change](tool-levers.svg)
+
+All bars are the same change (+64 B of code at 50 % of `.text`).
+
+| Lever | Patch | Needs | Status |
+| --- | --- | --- | --- |
+| Today's defaults | 45.7 KB | - | - |
+| 8 KB chunks (`--chunk-bytes 8192`) | 42.4 KB (-7 %) | ground tool flag only; flight max is 8192 | measured; check on-board RAM and tick time first |
+| 4-byte size fields | 45.0 KB | `FwSizeType` U32 on board | measured; not worth a framework change |
+| Gap between `.text` and `.rodata` (`. = ALIGN(0x2000)` at the end of `.text`) | 33.2 KB (-27 %) | new link layout; 3.6 KB of flash; one-time 16.3 KB patch to adopt | measured |
+| deflate per 4 KB chunk | 37.5 KB (-18 %) | new flight decoder | measured on the real op stream |
+| LZMA per 8 KB chunk | 31.2 KB (-32 %) | new flight decoder | measured on the real op stream |
+| One stream, no chunks (xz) | 19.4 KB (-58 %) | decoder that keeps state across chunks | reference only |
+| Relocation-aware patcher | 4.7 KB (-90 %) | flight pass that re-points shifted addresses from a shift map | modeled, not built |
+
+Three findings drive this table:
+
+1. **Chunk independence costs about 2x.** Each 4 KB chunk restarts the coder and its 256 B LZSS window, so it re-learns the same "+64" pattern 176 times. The same op stream as one xz stream is 19.4 KB.
+2. **A relocation-aware patcher removes the move cost.** `tools/patch-size/relocate.py` predicts the new image from the old one: it lays old bytes at their new addresses, adds the shift to every word that holds a moved address, and re-encodes every `BL`/`B.W`. The patch from that prediction is 3.8-4.8 KB for every code-growth variant at every size and position, plus a shift map of 24-48 B. It does not model `MOVW`/`MOVT` pairs or PC-relative literal loads, so those stay in the residual.
+3. **The format floor is 2.8 KB.** An identical image still costs 176 chunk headers of 12 B plus a few op bytes per chunk. 8 KB chunks cut the floor to 1.7 KB.
+
+Build habits that need no flight change:
+
+- Keep fixes size-neutral where you can. Three real PRs padded to their old sizes cost 4.7 KB instead of 38-59 KB.
+- Link new code after everything else. A real new component cost 80.5 KB mid-image and 45.9 KB when its code and constants were placed last.
+- Give new static buffers 1-byte alignment, or expect them to move everything after their alignment class.
+- Build releases from a clean, fully tagged tree. A `-dirty` version string and untagged submodule versions grew the patch for a pure rebuild from 3.3 KB to 10.8 KB. A same-length version change costs 3.1 KB; one more character costs 3.7 KB.
+- Never mix a Kconfig, toolchain or optimization change into a patch update.
+
+## What to expect per kind of update
+
+| Kind of update | Expect | Measured example |
+| --- | --- | --- |
+| Parameter default, constant value | 3-5 KB | VEML6031 ranging fix (#687): 3.3 KB |
+| Fix padded to keep function sizes | 4-5 KB | #668 + #678 + boot hold, padded: 4.7 KB |
+| Fix that changes code size | 18-55 KB, by position | #668 + #678: 38.0 KB |
+| New command in a component | about 50 KB | 1 command: 49.1 KB |
+| New component | 45-80 KB, linked last vs mid-image | 2 commands, 3 events |
+| New static buffer or table | 3-17 KB, by alignment | see the RAM table above |
+| Kconfig switch | about 100 KB | `CONFIG_ASSERT=n`: 99.9 KB |
+| Compiler, toolchain or framework bump | more than a compressed full image | `-O2`: 708 KB |
+
+## Reproduce
+
+Requires a built checkout (`make` has run, so `build-fprime-automatic-zephyr/` exists) with `fprime-util` and `arm-zephyr-eabi-nm` on `PATH`, and a Python environment with `fprime-extras-spatch` (`lib/fprime-extras/python`), `bsdiff4` 1.2.x and `matplotlib`.
+
+```bash
+python3 tools/patch-size/levers.py . tools/patch-size/experiments.json /tmp/patch-size   # about 1 min per variant
+python3 tools/patch-size/analyze.py tools/patch-size/experiments.json /tmp/patch-size docs/patch-size/data/results.json
+python3 tools/patch-size/sweep.py /tmp/patch-size docs/patch-size/data/sweep.json base:rebuild base:code64_p50 base:code64_p03 base:cfg_noassert
+python3 tools/patch-size/plot.py docs/patch-size/data/results.json docs/patch-size/data/sweep.json docs/patch-size
+```
+
+`levers.py` marks edited files `assume-unchanged` so `git describe --dirty` keeps the base version string; without that, every variant carries a 6-byte longer version. It restores submodules and west projects after each build. Injection sites are found by symbol name in the base ELF, so the experiment file also works on other PCR-based trees with the same functions.
+
+The real-change rows (`real_*` in `data/sweep.json`) are images rebuilt from earlier Electra patch work, measured against the flight image with the same tool settings. They are not rebuilt by `levers.py`.
+
+Limits: one base image, one compiler (Zephyr SDK 1.0.1 GCC), one run per variant. Function alignment is not a lever at `-Os`: `-falign-functions=32` produced a byte-identical image.
